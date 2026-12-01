@@ -167,11 +167,22 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 @media(max-width:430px){.topbar .brand{font-size:1.25rem}.brand-icon,.brand-icon svg{width:31px;height:31px}.topbar .top-actions{width:100%!important;justify-content:flex-end}.topbar .user-name{max-width:none;margin-right:auto}.hero-copy{padding:20px}.hero-copy h1{max-width:11em}.town{opacity:.62;width:30%}#recommendations-view .page-head-actions .button{flex:1}#recommendations-view .card-top{flex-wrap:wrap}#recommendations-view .card-actions{margin-left:auto}}
 @media(max-height:460px) and (orientation:landscape){#recommendations-view .professional-nav{position:static;border:1px solid var(--line);border-radius:12px;margin-top:18px}main,#app-screen.recommendations-layout{padding-bottom:25px}.toast{bottom:12px}}
 .topbar .user-name{background:none;border:0;padding:6px 8px;min-height:44px;text-align:right;text-decoration:underline;text-decoration-color:#a8b8df;text-underline-offset:4px;border-radius:8px}.topbar .user-name:hover{background:var(--sky)}
-.auth-tabs{display:flex;gap:5px;padding:4px;margin:20px 0 12px;background:var(--sky);border-radius:12px}.auth-tabs button{flex:1;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:700}.auth-tabs button[aria-selected=true]{background:white;color:var(--blue-deep);box-shadow:0 1px 4px #142f6918}.professional-toggle{text-align:left;margin:0 0 12px;padding:8px 10px}.professional-toggle:hover{background:var(--sky)}#professional-fields{border-top:1px solid var(--line);padding-top:5px;margin-top:7px}.auth-wrap .form-error{margin-top:13px}
+.auth-tabs{display:flex;gap:5px;padding:4px;margin:20px 0 12px;background:var(--sky);border-radius:12px}.auth-tabs button{flex:1;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:700}.auth-tabs button[aria-selected=true]{background:white;color:var(--blue-deep);box-shadow:0 1px 4px #142f6918}#professional-fields{border-top:1px solid var(--line);padding-top:5px;margin-top:7px}.auth-wrap .form-error{margin-top:13px}
 #catalog-view .page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 0 18px}#catalog-view .page-head .eyebrow{margin:3px 0 4px}#catalog-view .page-head h2{margin:0}#catalog-view .search-field{min-height:52px;border:1.5px solid var(--control);border-radius:13px;padding:0 13px;display:flex;align-items:center;gap:10px;background:white}#catalog-view .search-field:focus-within{outline:2px solid var(--blue)}#catalog-view .search-icon{width:20px;height:20px;fill:none;stroke:var(--blue);stroke-width:1.8}#catalog-view .search{border:0;min-width:0;width:100%;margin:0;outline:0;box-shadow:none}#catalog-view .catalog-list{display:grid;gap:10px;margin-top:16px}.catalog-card{display:flex;align-items:center;gap:14px;padding:16px;background:white;border:1px solid var(--line);border-radius:16px}.catalog-card .avatar{width:46px;height:46px;border-radius:13px;background:var(--sky);color:var(--blue-deep)}.catalog-card>div{flex:1;min-width:0}.catalog-card h3{margin:0 0 2px}.catalog-card p{margin:2px 0;font-size:.9rem}.catalog-card .button{flex:none}#catalog-view .empty{padding:24px}
 .experience-image{display:block;max-width:100%;max-height:340px;width:auto;height:auto;object-fit:contain;border:1px solid var(--line);border-radius:10px;margin:12px 0}.review .danger-link{display:block;margin:8px 0 0;padding:6px 8px;min-height:40px}.field input[type=file]{padding:8px;line-height:1.5}.field input[type=file]::file-selector-button{border:1px solid var(--control);background:var(--sky);border-radius:8px;padding:7px 10px;margin-right:12px;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
 @media(max-width:760px){.catalog-card{align-items:flex-start;flex-wrap:wrap}.catalog-card .button{width:100%}#catalog-view .page-head{align-items:flex-start;flex-direction:column}#catalog-view .page-head .button{width:100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#create-provider-profile { position: relative; z-index: 1; margin-top: 1rem; }
+.provider-home { min-width: 0; overflow-wrap: anywhere; }
+.provider-home .provider-name { color: var(--blue-deep); font-weight: 700; }
+.provider-details { display: grid; gap: .75rem; margin: 1rem 0; }
+.provider-details dt { font-weight: 700; }
+.provider-details dd { margin: .15rem 0 0; white-space: pre-wrap; }
+#community-feed{overflow-wrap:anywhere}#feed-form .field{margin:14px 0 10px}
+#feed-form textarea{resize:vertical;min-height:80px}
+.feed-post{padding:16px 0;border-top:1px solid var(--line)}
+.feed-post p{margin:.45rem 0 0;white-space:pre-wrap}.feed-post small{display:block;color:var(--muted)}
+#share-provider{margin:.4rem 0}.provider-details dd{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -190,9 +201,52 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 <symbol id="i-air" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h5a3 3 0 1 1-3 3"/></symbol>
 </defs></svg>
 <header class="topbar"><div class="brand"><span class="brand-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="13" fill="#214bb0"/><path d="M9 21 24 10l15 11v13H26l-8 6v-6H9Z" fill="#fff"/><rect x="19" y="21" width="10" height="9" rx="2" fill="#ffda58"/></svg></span><span>entre<span class="brand-light">agente</span></span></div><div id="account-actions" class="top-actions hidden"><button id="user-name" class="user-name" type="button" title="Editar minha conta"></button><button id="notifications-button" class="icon-button" aria-label="Ver convites" title="Convites">✉<span id="invite-badge" class="badge hidden"></span></button><button id="logout-button" class="text-button">Sair</button></div></header>
-<div id="auth-screen" class="auth-wrap"><section class="panel"><p class="eyebrow">Boas indicações moram perto</p><h1>Entre na sua rede de vizinhos.</h1><p class="muted">Crie uma conta ou entre para compartilhar indicações com sua comunidade.</p><div class="auth-tabs" role="tablist" aria-label="Acesso à conta"><button id="auth-register-tab" type="button" role="tab" aria-selected="true" aria-controls="signup-form">Cadastro</button><button id="auth-login-tab" type="button" role="tab" aria-selected="false" aria-controls="login-form">Login</button></div><form id="signup-form"><div class="field"><label for="signup-name">Nome</label><input id="signup-name" name="name" autocomplete="name" required minlength="2" maxlength="80"></div><div class="field"><label for="signup-email">Email</label><input id="signup-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field"><label for="signup-password">Senha</label><input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><small>Use pelo menos 8 caracteres.</small></div><button id="professional-toggle" class="text-button full professional-toggle" type="button" aria-expanded="false" aria-controls="professional-fields">É um profissional? Preencha seus dados ▾</button><div id="professional-fields" class="hidden"><div class="field"><label for="signup-category">Categoria</label><select id="signup-category" name="category"><option value="">Selecione</option><option>Elétrica</option><option>Hidráulica</option><option>Limpeza</option><option>Pintura</option><option>Reparos</option><option>Climatização</option></select></div><div class="field"><label for="signup-contact">Telefone ou contato profissional</label><input id="signup-contact" name="contact" maxlength="60"></div><div class="field"><label for="signup-about">Serviços oferecidos</label><textarea id="signup-about" name="about" minlength="10" maxlength="300"></textarea></div></div><button class="button primary full" type="submit">Criar conta</button></form><form id="login-form" class="hidden"><div class="field"><label for="login-email">Email</label><input id="login-email" name="email" type="email" autocomplete="email" required></div><div class="field"><label for="login-password">Senha</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div><button class="button primary full" type="submit">Entrar</button></form><p id="auth-error" class="form-error hidden" role="alert"></p><p class="muted">Não é necessário confirmar o email neste protótipo.</p></section></div>
+<div id="auth-screen" class="auth-wrap"><section class="panel"><p class="eyebrow">Boas indicações moram perto</p><h1>Entre na sua rede de vizinhos.</h1><p class="muted">Crie uma conta ou entre para compartilhar indicações com sua comunidade.</p><div class="auth-tabs" role="tablist" aria-label="Acesso à conta"><button id="auth-register-tab" type="button" role="tab" aria-selected="true" aria-controls="signup-form">Cadastro</button><button id="auth-login-tab" type="button" role="tab" aria-selected="false" aria-controls="login-form">Login</button></div><form id="signup-form"><div class="field"><label for="signup-name">Nome</label><input id="signup-name" name="name" autocomplete="name" required minlength="2" maxlength="80"></div><div class="field"><label for="signup-email">E-mail</label><input id="signup-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field"><label for="signup-phone">Celular com DDD</label><input id="signup-phone" name="phone" type="tel" autocomplete="tel" placeholder="(21) 99999-9999" maxlength="25" required></div><div class="field"><label for="signup-password">Senha</label><input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><small>Use pelo menos 8 caracteres.</small></div>
+<div class="field">
+  <label for="signup-role">Tipo de conta</label>
+  <select id="signup-role" name="role" required>
+    <option value="">Selecione</option>
+    <option value="resident">Morador</option>
+    <option value="moderator">Moderador de condomínio</option>
+    <option value="professional">Prestador de serviços</option>
+  </select>
+</div>
+<div id="professional-fields" class="hidden"><div class="field"><label for="signup-category">Categoria</label><select id="signup-category" name="category"><option value="">Selecione</option><option>Elétrica</option><option>Hidráulica</option><option>Limpeza</option><option>Pintura</option><option>Reparos</option><option>Climatização</option></select></div><p class="muted">Seu e-mail e celular aparecem como contato profissional para usuários conectados. O link de compartilhamento exibe seu nome, categoria e serviços.</p><div class="field"><label for="signup-about">Serviços oferecidos</label><textarea id="signup-about" name="about" minlength="10" maxlength="300"></textarea></div></div><button class="button primary full" type="submit">Criar conta</button></form><form id="login-form" class="hidden"><div class="field"><label for="login-identifier">E-mail ou ID de acesso</label>
+<input id="login-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></div><div class="field"><label for="login-password">Senha</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div><button class="button primary full" type="submit">Entrar</button></form><p id="auth-error" class="form-error hidden" role="alert"></p><p class="muted">Não é necessário confirmar o email neste protótipo.</p></section></div>
 <main id="app-screen" class="hidden">
-<section id="home-view" class="hero"><div class="hero-copy"><p class="eyebrow">Guia de vizinhança</p><h1>Quem seus vizinhos indicam?</h1><p class="muted">Encontre profissionais recomendados por quem mora perto.</p><svg class="town" viewBox="0 0 190 182" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><circle cx="146" cy="38" r="19" fill="#ffda58"/><path d="M3 175h185M6 147h23m-12 7h9" fill="none" stroke="#9ab7f8" stroke-width="2"/><g fill="#1a4099" stroke="#cbdbff" stroke-width="2.2" stroke-linejoin="round"><path d="M22 175v-48l24-12 21 12v48m-45-48 24 10 21-10m-21 10v38"/><path d="M66 175V80l31-15 30 14v96m-61-95 31 15 30-16m-30 16v80"/><path d="M111 175v-64l31-16 28 12v68m-59-64 31 14 28-18m-28 18v50"/><path d="M156 175v-35l21-10 17 9m-38 1 21 9 17-10m-17 10v26"/></g><g fill="none" stroke="#cbdbff" stroke-width="2"><path d="m75 95 10 5m-10 10 10 5m-10 10 10 5m-10 10 10 5m22-60 8-4m-8 18 8-4m-8 18 8-4m-79 18 6 3m-6 8 6 3m20-9 5-2m60-23 9 4m-9 9 9 4m-9 10 9 4m18-24 8-4m-8 18 8-4"/></g></svg></div><div class="panel home-card"><h2>Suas comunidades</h2><p class="muted">Escolha onde deseja buscar.</p><button id="community-menu-button" class="menu-button" type="button" aria-expanded="false"><span id="selected-community">Nenhuma comunidade ainda</span><span>⌄</span></button><div id="community-menu" class="community-menu hidden"></div><button id="search-button" class="button primary full">Buscar indicações</button><div class="subsection stack"><button id="create-button" class="button secondary full">Criar nova comunidade</button></div></div></section>
+<section id="home-view" class="hero">
+<section id="provider-home" class="panel provider-home hidden" aria-labelledby="provider-heading">
+  <h1 id="provider-heading">Meu perfil profissional</h1>
+  <p class="provider-name" id="provider-name"></p>
+  <dl class="provider-details">
+    <div><dt>Categoria</dt><dd id="provider-category"></dd></div>
+    <div><dt>Serviços oferecidos</dt><dd id="provider-about"></dd></div>
+    <div><dt>E-mail profissional</dt><dd id="provider-email"></dd></div>
+    <div><dt>Celular</dt><dd id="provider-phone"></dd></div>
+  </dl>
+  <div class="field">
+    <label for="provider-account-id">Seu ID de acesso</label>
+    <input id="provider-account-id" readonly>
+    <small>Use este ID ou seu e-mail junto com a senha para entrar.</small>
+  </div>
+  <button id="edit-provider-profile" class="button primary" type="button">Editar perfil profissional</button>
+  <button id="share-provider" class="button secondary" type="button">Copiar link do perfil</button>
+</section>
+<section id="moderator-home" class="hero-copy hidden" aria-labelledby="moderator-heading">
+  <p class="eyebrow">Moderador de condomínio</p><h1 id="moderator-heading">Painel de moderação</h1>
+  <p class="muted">Crie comunidades e gerencie os participantes das que você administra.</p>
+</section>
+<div id="resident-intro" class="hero-copy"><p class="eyebrow">Perfil de morador</p><h1>Quem seus vizinhos indicam?</h1><p class="muted">Encontre profissionais recomendados por quem mora perto.</p><button id="create-provider-profile" class="button secondary" type="button">Criar meu perfil profissional</button><svg class="town" viewBox="0 0 190 182" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><circle cx="146" cy="38" r="19" fill="#ffda58"/><path d="M3 175h185M6 147h23m-12 7h9" fill="none" stroke="#9ab7f8" stroke-width="2"/><g fill="#1a4099" stroke="#cbdbff" stroke-width="2.2" stroke-linejoin="round"><path d="M22 175v-48l24-12 21 12v48m-45-48 24 10 21-10m-21 10v38"/><path d="M66 175V80l31-15 30 14v96m-61-95 31 15 30-16m-30 16v80"/><path d="M111 175v-64l31-16 28 12v68m-59-64 31 14 28-18m-28 18v50"/><path d="M156 175v-35l21-10 17 9m-38 1 21 9 17-10m-17 10v26"/></g><g fill="none" stroke="#cbdbff" stroke-width="2"><path d="m75 95 10 5m-10 10 10 5m-10 10 10 5m-10 10 10 5m22-60 8-4m-8 18 8-4m-8 18 8-4m-79 18 6 3m-6 8 6 3m20-9 5-2m60-23 9 4m-9 9 9 4m-9 10 9 4m18-24 8-4m-8 18 8-4"/></g></svg></div><div class="panel home-card"><h2>Suas comunidades</h2><p class="muted">Escolha onde deseja buscar.</p><button id="community-menu-button" class="menu-button" type="button" aria-expanded="false"><span id="selected-community">Nenhuma comunidade ainda</span><span>⌄</span></button><div id="community-menu" class="community-menu hidden"></div><button id="search-button" class="button primary full">Buscar indicações</button><div id="home-management" class="stack subsection hidden"><button class="button secondary full" type="button" id="home-invite">Convidar participante</button>
+<button class="button secondary full" type="button" id="home-members">Gerenciar participantes</button></div><div id="create-controls" class="subsection stack hidden"><button id="create-button" class="button secondary full">Criar nova comunidade</button></div></div>
+<section id="community-feed" class="panel home-card" aria-labelledby="feed-heading">
+  <h2 id="feed-heading">Feed da comunidade</h2><p id="feed-community" class="muted"></p>
+  <form id="feed-form" class="hidden">
+    <div class="field"><label for="feed-text">Nova publicação</label><textarea id="feed-text" required maxlength="1000" rows="3"></textarea></div>
+    <button class="button primary" type="submit">Publicar no feed</button>
+  </form>
+  <p id="feed-error" class="form-error hidden" role="alert"></p>
+  <p id="feed-status" class="muted" role="status"></p><div id="feed-list"></div>
+</section></section>
 <section id="recommendations-view" class="hidden"><div class="page-head"><div><button id="back-home" class="text-button">← Início</button><p class="eyebrow" id="community-eyebrow"></p></div><div class="page-head-actions"><button id="residents-button" class="button secondary">Residentes</button><button id="invite-button" class="button secondary hidden">Convidar</button><button id="recommend-button" class="button primary">Indicar profissional</button></div></div><nav id="professional-nav" class="professional-nav" aria-label="Profissionais"><div class="sidebar-brand"><span class="brand-icon"><svg aria-hidden="true"><use href="#i-home"/></svg></span><span>entre<span class="brand-light">agente</span><small>CONFIANÇA QUE MORA PERTO</small></span></div><p class="sidebar-label">SUA COMUNIDADE</p><div id="sidebar-community-name" class="sidebar-community"></div><p class="sidebar-label sidebar-nav-label">COMUNIDADE</p><button type="button" data-pro-view="explorar"><svg aria-hidden="true"><use href="#i-grid"/></svg>Encontrar profissionais</button><button type="button" data-pro-view="indicacoes"><svg aria-hidden="true"><use href="#i-users"/></svg>Minhas indicações <span id="mine-count" class="nav-count">0</span></button><button type="button" data-pro-view="salvos"><svg aria-hidden="true"><use href="#i-heart"/></svg>Profissionais salvos <span id="saved-count" class="nav-count">0</span></button></nav><div class="search-area"><div class="search-field"><svg class="search-icon" aria-hidden="true"><use href="#i-search"/></svg><input id="search-input" class="search" type="search" placeholder="Qual serviço você está procurando?" aria-label="Buscar por nome, categoria ou serviço"><span class="search-hint">Nome ou serviço</span></div></div><div id="category-buttons" class="categories" role="group" aria-label="Categorias de serviço"></div><select id="category-filter" class="hidden" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option><option>Elétrica</option><option>Hidráulica</option><option>Limpeza</option><option>Pintura</option><option>Reparos</option><option>Climatização</option></select><div class="results-toolbar"><div><h2 id="results-heading">Profissionais da comunidade</h2><span id="results-count" class="muted"></span></div><label class="sort-label">Ordenar por <select id="sort-pros" aria-label="Ordenar profissionais"><option value="recommended">Mais recomendações</option><option value="rating">Melhor avaliação</option><option value="name">Nome de A a Z</option></select></label></div><div id="recommendations-list" class="professional-grid"></div><p class="bottom-note">ⓘ As indicações refletem experiências dos moradores. Não representam credenciamento ou garantia do condomínio.</p></section>
 <section id="catalog-view" class="hidden"><div class="page-head"><div><button id="catalog-back" class="text-button">← Indicações</button><p class="eyebrow">Profissionais cadastrados</p><h2>Quem você deseja indicar?</h2></div></div><div class="search-field"><svg class="search-icon" aria-hidden="true"><use href="#i-search"/></svg><input id="catalog-search" class="search" type="search" placeholder="Buscar profissional ou serviço" aria-label="Buscar profissionais cadastrados"></div><div id="catalog-list" class="catalog-list"></div></section>
 </main>
@@ -227,23 +281,31 @@ const average=group=>{const rows=group.rows.filter(x=>Number(x.rating)>0);return
 const initials=name=>String(name).split(/\s+/).filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase();
 const shared=()=>({users:data.users,communities:data.communities,invitations:data.invitations,professionals:data.professionals||[],recommendations:data.recommendations,savedByUser:data.savedByUser||{}});
 const sharedCopy=value=>JSON.parse(JSON.stringify(value));
-let serverEnabled=false,serverBase=null,syncing=false,pollTimer=null;
+let serverEnabled=false,serverBase=null,syncing=false,pollTimer=null,sessionVersion=0;
 function saveLocal(){try{localStorage.setItem(preferenceKey,JSON.stringify(data.selectedByUser))}catch{}}
 function applyShared(remote){
   data={...data,...sharedCopy(remote)};
   saveLocal();refresh();
 }
-function endSession(){const selectedByUser=data.selectedByUser;serverEnabled=false;serverBase=null;account=null;data=blank();data.selectedByUser=selectedByUser;screen='home';menuOpen=false;$('#auth-error').classList.add('hidden');refresh()}
+function endSession(){sessionVersion++;if($('#modal').open)closeModal();const selectedByUser=data.selectedByUser;serverEnabled=false;serverBase=null;account=null;data=blank();data.selectedByUser=selectedByUser;screen='home';menuOpen=false;$('#auth-error').classList.add('hidden');refresh()}
 async function flushSync(){
   if(!serverEnabled||syncing)return;
   syncing=true;
+  const version=sessionVersion;
   try{
     while(JSON.stringify(shared())!==JSON.stringify(serverBase)){
       const next=sharedCopy(shared()),base=sharedCopy(serverBase);
       const response=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base,next})});
+      if(version!==sessionVersion)return;
       if(response.status===401){endSession();return}
+      if(response.status >= 400 && response.status < 500){
+        const error=await response.json(), fresh=await fetch('/api/state',{cache:'no-store'});
+        if(fresh.ok){const snapshot=await fresh.json();if(version!==sessionVersion)return;serverBase=snapshot;applyShared(snapshot)}
+        toast(error.error || 'Não foi possível atualizar a comunidade.');return;
+      }
       if(!response.ok)throw new Error('Falha ao salvar no servidor');
       const remote=await response.json();
+      if(version!==sessionVersion)return;
       if(JSON.stringify(shared())===JSON.stringify(next)){serverBase=remote;applyShared(remote);break}
       serverBase=next;
     }
@@ -252,32 +314,74 @@ async function flushSync(){
 }
 function save(){saveLocal();void flushSync()}
 async function pollServer(){
-  if(!serverEnabled||syncing)return;
-  if(JSON.stringify(shared())!==JSON.stringify(serverBase)){void flushSync();return}
-  try{const before=JSON.stringify(shared()),me=await fetch('/api/me',{cache:'no-store'});if(me.status===401){endSession();return}if(!me.ok)throw new Error('Servidor indisponível');account=await me.json();const response=await fetch('/api/state',{cache:'no-store'});if(response.status===401){endSession();return}if(!response.ok)throw new Error('Servidor indisponível');const remote=await response.json();if(before!==JSON.stringify(shared())){void flushSync();return}serverBase=remote;applyShared(remote)}
-  catch{ /* Mantém os dados visíveis até a conexão voltar. */ }
+  if(!serverEnabled || syncing) return;
+  if(JSON.stringify(shared()) !== JSON.stringify(serverBase)){ void flushSync(); return; }
+  const version = sessionVersion, before = JSON.stringify(shared());
+  try {
+    const me = await fetch('/api/me', {cache:'no-store'});
+    if(version !== sessionVersion) return;
+    if(me.status === 401){ endSession(); return; }
+    if(!me.ok) return;
+    const current = await me.json();
+    if(version !== sessionVersion) return;
+    if(current.id !== data.currentUserId){ endSession(); await initServer(); return; }
+    const response = await fetch('/api/state', {cache:'no-store'});
+    if(version !== sessionVersion) return;
+    if(response.status === 401){ endSession(); return; }
+    if(!response.ok) return;
+    const remote = await response.json();
+    if(version !== sessionVersion) return;
+    if(before !== JSON.stringify(shared())){ void flushSync(); return; }
+    account = current;
+    serverBase = remote;
+    applyShared(remote);
+    if(screen === 'home') void loadFeed();
+  } catch { /* Os dados locais continuam disponíveis até a conexão voltar. */ }
 }
 async function initServer(){
-  try{
-    const me=await fetch('/api/me',{cache:'no-store'});
-    if(me.status===401){endSession();return false}
-    if(!me.ok)throw new Error('Servidor indisponível');
-    account=await me.json();data.currentUserId=account.id;
-    const response=await fetch('/api/state',{cache:'no-store'});
-    if(!response.ok)throw new Error('Servidor indisponível');
-    serverBase=await response.json();serverEnabled=true;applyShared(serverBase);
-    if(!pollTimer)pollTimer=setInterval(pollServer,3000);
+  const version = ++sessionVersion;
+  try {
+    const me = await fetch('/api/me',{cache:'no-store'});
+    if(version !== sessionVersion) return false;
+    if(me.status === 401){ endSession(); return false; }
+    if(!me.ok) throw new Error('Servidor indisponível');
+    const current = await me.json();
+    const response = await fetch('/api/state',{cache:'no-store'});
+    if(!response.ok) throw new Error('Servidor indisponível');
+    const remote = await response.json();
+    if(version !== sessionVersion) return false;
+    account = current; data.currentUserId = current.id;
+    serverBase = remote; serverEnabled = true; applyShared(remote);
+    if(!pollTimer) pollTimer = setInterval(pollServer,3000);
     return true;
-  }catch{endSession();toast('Abra o aplicativo pelo servidor para entrar na sua conta.');return false}
+  } catch {
+    if(version === sessionVersion){ endSession(); toast('Abra o aplicativo pelo servidor para entrar na sua conta.'); }
+    return false;
+  }
 }
 function toast(text){const el=$('#toast');el.textContent=text;el.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.add('hidden'),3200)}
 function modal(title,body){$('#modal-title').textContent=title;$('#modal-body').innerHTML=body;$('#modal').classList.toggle('profile-dialog',title==='Perfil do profissional');if(!$('#modal').open)$('#modal').showModal()}
 function closeModal(){$('#modal').close()}
-function refresh(){const u=user();$('#auth-screen').classList.toggle('hidden',!!u);$('#app-screen').classList.toggle('hidden',!u);$('#account-actions').classList.toggle('hidden',!u);if(!u)return;$('#user-name').textContent=u.name;const pending=data.invitations.filter(x=>x.email===account?.email&&x.status==='pending').length;$('#invite-badge').textContent=pending;$('#invite-badge').classList.toggle('hidden',!pending);const community=selected();$('#selected-community').textContent=community?community.name:'Nenhuma comunidade ainda';$('#community-menu-button').setAttribute('aria-expanded',String(menuOpen));$('#community-menu').classList.toggle('hidden',!menuOpen||!joined().length);$('#community-menu').innerHTML=joined().map(x=>'<button type="button" data-select="'+safe(x.id)+'">'+safe(x.name)+'</button>').join('');$('#home-view').classList.toggle('hidden',screen!=='home');$('#recommendations-view').classList.toggle('hidden',screen!=='recommendations'||!community);$('#catalog-view').classList.toggle('hidden',screen!=='catalog'||!community);$('#app-screen').classList.toggle('recommendations-layout',(screen==='recommendations'||screen==='catalog')&&!!community);if(screen==='recommendations'&&community)renderRecommendations(community);if(screen==='catalog'&&community)renderCatalog()}
+function renderProviderHome() {
+  const professional = account?.role === 'professional';
+  const moderator = account?.role === 'moderator';
+  $('#resident-intro').classList.toggle('hidden', account?.role !== 'resident');
+  $('#moderator-home').classList.toggle('hidden', !moderator);
+  $('#create-controls').classList.toggle('hidden', !moderator);
+  $('#provider-home').classList.toggle('hidden', !professional);
+  if (!professional) return;
+  $('#provider-name').textContent = account.name;
+  $('#provider-category').textContent = account.category || 'A definir';
+  $('#provider-about').textContent = account.about || '';
+  $('#provider-email').textContent = account.email;
+  $('#provider-phone').textContent = account.phone || 'Ainda não informado';
+  $('#provider-account-id').value = account.id;
+}
+function refresh(){const u=user();$('#auth-screen').classList.toggle('hidden',!!u);$('#app-screen').classList.toggle('hidden',!u);$('#account-actions').classList.toggle('hidden',!u);if(!u){selectFeed(null);return}renderProviderHome();$('#user-name').textContent=u.name;const pending=data.invitations.filter(x=>x.email===account?.email&&x.status==='pending').length;$('#invite-badge').textContent=pending;$('#invite-badge').classList.toggle('hidden',!pending);const community=selected();selectFeed(screen==='home' ? community : null);$('#home-management').classList.toggle('hidden',!(isCreator(community)||isModerator(community)));$('#selected-community').textContent=community?community.name:'Nenhuma comunidade ainda';$('#community-menu-button').setAttribute('aria-expanded',String(menuOpen));$('#community-menu').classList.toggle('hidden',!menuOpen||!joined().length);$('#community-menu').innerHTML=joined().map(x=>'<button type="button" data-select="'+safe(x.id)+'">'+safe(x.name)+'</button>').join('');$('#home-view').classList.toggle('hidden',screen!=='home');$('#recommendations-view').classList.toggle('hidden',screen!=='recommendations'||!community);$('#catalog-view').classList.toggle('hidden',screen!=='catalog'||!community);$('#app-screen').classList.toggle('recommendations-layout',(screen==='recommendations'||screen==='catalog')&&!!community);if(screen==='recommendations'&&community)renderRecommendations(community);if(screen==='catalog'&&community)renderCatalog()}
 function renderRecommendations(community){
   $('#community-eyebrow').textContent=community.name;
   $('#sidebar-community-name').textContent=community.name;
-  $('#invite-button').classList.toggle('hidden',community.creatorId!==data.currentUserId);
+  $('#invite-button').classList.toggle('hidden',!(isCreator(community)||isModerator(community)));
   const professionalView=showSaved?'salvos':showMine?'indicacoes':'explorar';
   $('#professional-nav').querySelectorAll('[data-pro-view]').forEach(button=>{const active=button.dataset.proView===professionalView;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false')});
   const allGroups=groups(community.id);
@@ -309,10 +413,15 @@ function profileBody(group){
     const own=row.authorId&&row.authorId===data.currentUserId?'<button class="text-button danger-link" data-delete-experience="'+safe(row.id)+'">Excluir minha experiência</button>':'';
     return '<article class="review"><strong>'+safe(row.author)+'</strong><small> · '+safe(row.service)+'</small><p class="rating-line">'+(row.rating?'★ '+safe(row.rating)+'/5':'Sem nota')+'</p><p>'+safe(row.description)+'</p>'+image+(row.recommend!==false?'<small>✓ Recomenda este profissional</small>':'')+own+'</article>';
   }).join('');
-  return '<div class="profile-intro"><span class="avatar" aria-hidden="true">'+safe(initials(group.name))+'</span><div><h3>'+safe(group.name)+'</h3><p class="card-trade">'+safe(group.category)+'</p></div><button class="save-button '+(isSaved(group)?'saved':'')+'" data-save="'+safe(group.id)+'" aria-label="'+(isSaved(group)?'Remover dos salvos: ':'Salvar profissional: ')+safe(group.name)+'" aria-pressed="'+isSaved(group)+'">♥</button></div><div class="profile-context">'+count+(count===1?' morador recomenda':' moradores recomendam')+' nesta comunidade</div><h3 class="section-title">Sobre os serviços</h3><p class="profile-about">'+safe(group.about||'Profissional indicado por moradores para serviços de '+group.category.toLocaleLowerCase('pt-BR')+'.')+'</p><div class="card-tags">'+services+'</div><div class="profile-actions"><button class="button primary" data-contact="'+safe(group.id)+'">Ver contato</button><button class="button secondary" data-review="'+safe(group.id)+'">Registrar experiência</button></div><div class="reviews-heading"><h3>Experiências da comunidade</h3><span class="rating-line">★ '+(score?score.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—')+' · '+group.rows.length+(group.rows.length===1?' avaliação':' avaliações')+'</span></div>'+reviews+'<p class="profile-note">Indicações de moradores não significam credenciamento ou verificação profissional.</p><button class="text-button" data-report="'+safe(group.id)+'">Reportar informação ou avaliação</button>'+(canDeleteProfessional(selected())?'<button class="text-button danger-link" data-delete-professional="'+safe(group.id)+'">Excluir profissional</button>':'');
+  return '<div class="profile-intro"><span class="avatar" aria-hidden="true">'+safe(initials(group.name))+'</span><div><h3>'+safe(group.name)+'</h3><p class="card-trade">'+safe(group.category)+'</p></div><button class="save-button '+(isSaved(group)?'saved':'')+'" data-save="'+safe(group.id)+'" aria-label="'+(isSaved(group)?'Remover dos salvos: ':'Salvar profissional: ')+safe(group.name)+'" aria-pressed="'+isSaved(group)+'">♥</button></div><div class="profile-context">'+count+(count===1?' morador recomenda':' moradores recomendam')+' nesta comunidade</div><h3 class="section-title">Sobre os serviços</h3><p class="profile-about">'+safe(group.about||'Profissional indicado por moradores para serviços de '+group.category.toLocaleLowerCase('pt-BR')+'.')+'</p><div class="card-tags">'+services+'</div><div class="profile-actions"><button class="button primary" data-contact="'+safe(group.id)+'">Ver contato</button><button class="button secondary" data-review="'+safe(group.id)+'">Registrar experiência</button>'+ (group.professionalId ? '<button class="button secondary" data-share-profile="'+safe(group.professionalId)+'">Copiar link do perfil</button>' : '') +'</div><div class="reviews-heading"><h3>Experiências da comunidade</h3><span class="rating-line">★ '+(score?score.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—')+' · '+group.rows.length+(group.rows.length===1?' avaliação':' avaliações')+'</span></div>'+reviews+'<p class="profile-note">Indicações de moradores não significam credenciamento ou verificação profissional.</p><button class="text-button" data-report="'+safe(group.id)+'">Reportar informação ou avaliação</button>'+(canDeleteProfessional(selected())?'<button class="text-button danger-link" data-delete-professional="'+safe(group.id)+'">Excluir profissional</button>':'');
 }
 function openProfile(id){const group=groupById(id);if(!group)return;profileId=group.id;modal('Perfil do profissional',profileBody(group))}
-function showContact(id){const group=groupById(id);if(!group)return;modal('Contato do profissional','<p class="muted">'+safe(group.name)+'</p><div class="contact-panel"><span class="eyebrow">CONTATO PROFISSIONAL</span><strong>'+safe(group.contact||'Contato não informado')+'</strong><p class="muted">O aplicativo não envia mensagens nem realiza chamadas.</p></div><button class="button primary" data-profile="'+safe(group.id)+'">Voltar ao perfil</button>')}
+function showContact(id){
+  const group=groupById(id);if(!group)return;
+  const professional=data.professionals.find(item=>item.id===group.professionalId) || {};
+  const legacy=!professional.phone && group.contact ? '<div><dt>Contato anterior</dt><dd>'+safe(group.contact)+'</dd></div>' : '';
+  modal('Contato do profissional','<h3>'+safe(group.name)+'</h3><dl class="provider-details"><div><dt>E-mail</dt><dd>'+safe(professional.email||'Não informado')+'</dd></div><div><dt>Celular</dt><dd>'+safe(professional.phone||'Não informado')+'</dd></div>'+legacy+'</dl><button class="button primary" data-profile="'+safe(group.id)+'">Voltar ao perfil</button>');
+}
 function experienceForm(professional,group){
   formRating=0;
   const target=group?' data-id="'+safe(group.id)+'"':' data-professional-id="'+safe(professional.id)+'"';
@@ -327,27 +436,111 @@ function authError(message){$('#auth-error').textContent=message;$('#auth-error'
 async function authRequest(url,method,payload){const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Falha ao acessar a conta.');return result}
 $('#auth-register-tab').addEventListener('click',()=>showAuthTab('register'));
 $('#auth-login-tab').addEventListener('click',()=>showAuthTab('login'));
-$('#professional-toggle').addEventListener('click',()=>{const fields=$('#professional-fields'),expanded=fields.classList.toggle('hidden')===false;$('#professional-toggle').setAttribute('aria-expanded',String(expanded));$('#professional-toggle').textContent=expanded?'É um profissional? Ocultar dados ▴':'É um profissional? Preencha seus dados ▾';fields.querySelectorAll('input,select,textarea').forEach(input=>input.required=expanded)});
-$('#signup-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.target,fields=new FormData(form),professional=!$('#professional-fields').classList.contains('hidden');const payload={name:String(fields.get('name')||'').trim(),email:String(fields.get('email')||'').trim(),password:String(fields.get('password')||''),professional};if(professional)Object.assign(payload,{category:fields.get('category'),contact:fields.get('contact'),about:fields.get('about')});const submit=form.querySelector('[type="submit"]');submit.disabled=true;try{await authRequest('/api/register','POST',payload);if(!await initServer())throw new Error('Conta criada, mas não foi possível carregar a sessão. Recarregue a página.');form.reset();toast('Conta criada.')}catch(error){authError(error.message)}finally{submit.disabled=false}});
-$('#login-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.target,fields=new FormData(form),submit=form.querySelector('[type="submit"]');submit.disabled=true;try{await authRequest('/api/login','POST',{email:fields.get('email'),password:fields.get('password')});if(!await initServer())throw new Error('Login realizado, mas não foi possível carregar a sessão. Recarregue a página.');form.reset();toast('Você entrou na sua conta.')}catch(error){authError(error.message)}finally{submit.disabled=false}});
+function updateSignupFields() {
+  const professional = $('#signup-role').value === 'professional';
+  const fields = $('#professional-fields');
+  fields.classList.toggle('hidden', !professional);
+  for (const input of fields.querySelectorAll('input, select, textarea')) {
+    input.disabled = !professional;
+    input.required = professional;
+  }
+}
+$('#signup-role').addEventListener('change', updateSignupFields);
+updateSignupFields();
+$('#signup-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = new FormData(form);
+  const professional = fields.get('role') === 'professional';
+  const payload = Object.fromEntries(['name', 'email', 'phone', 'password', 'role'].map(key => [key, fields.get(key)]));
+  if (professional) {
+    payload.category = fields.get('category');
+    payload.about = fields.get('about');
+  }
+  const submit = form.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    await authRequest('/api/register', 'POST', payload);
+    if (!await initServer()) throw new Error('Conta criada, mas não foi possível carregar a sessão. Recarregue a página.');
+    form.reset();
+    updateSignupFields();
+    toast(professional ? 'Perfil profissional criado.' : 'Conta criada. Seu ID está em Minha conta.');
+  } catch (error) {
+    authError(error.message);
+  } finally {
+    submit.disabled = false;
+  }
+});
+$('#login-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = new FormData(form);
+  const submit = form.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    await authRequest('/api/login', 'POST', { identifier: fields.get('identifier'), password: fields.get('password') });
+    if (!await initServer()) throw new Error('Login realizado, mas não foi possível carregar a sessão. Recarregue a página.');
+    form.reset();
+    toast('Você entrou na sua conta.');
+  } catch (error) {
+    authError(error.message);
+  } finally {
+    submit.disabled = false;
+  }
+});
 $('#logout-button').addEventListener('click',async()=>{try{await authRequest('/api/logout','POST',{});endSession();showAuthTab('login')}catch{toast('Não foi possível sair agora.')}});
-function accountForm(){const professional=account.role==='professional';return '<form id="account-form"><div class="field"><label for="account-name">Nome</label><input id="account-name" name="name" required minlength="2" maxlength="80" value="'+safe(account.name)+'"></div><div class="field"><label for="account-email">Email</label><input id="account-email" name="email" type="email" required maxlength="254" value="'+safe(account.email)+'"></div>'+(professional?'<div class="field"><label for="account-category">Categoria</label><select id="account-category" name="category" required>'+categories.map(x=>'<option'+(x===account.category?' selected':'')+'>'+safe(x)+'</option>').join('')+'</select></div><div class="field"><label for="account-contact">Contato profissional</label><input id="account-contact" name="contact" required maxlength="60" value="'+safe(account.contact||'')+'"></div><div class="field"><label for="account-about">Serviços oferecidos</label><textarea id="account-about" name="about" required minlength="10" maxlength="300">'+safe(account.about||'')+'</textarea></div>':'')+'<div class="field"><label for="account-new-password">Nova senha (opcional)</label><input id="account-new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128"></div><div class="field"><label for="account-current-password">Senha atual para salvar</label><input id="account-current-password" name="currentPassword" type="password" autocomplete="current-password" required></div><p id="account-error" class="form-error hidden" role="alert"></p><div class="dialog-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button primary" type="submit">Salvar alterações</button></div></form><button class="text-button danger-link" type="button" data-delete-account>Excluir minha conta</button>'}
+function accountForm(createProfile = false) {
+  const professional = createProfile || account.role === 'professional';
+  const options = categories.map(category =>
+    '<option' + (category === account.category ? ' selected' : '') + '>' + safe(category) + '</option>'
+  ).join('');
+  const details = professional ? `
+    <div class="field"><label for="account-category">Categoria</label>
+      <select id="account-category" name="category" required><option value="">Selecione</option>${options}</select></div>
+    <p class="muted">Seu e-mail e celular ficam visíveis para usuários conectados que consultarem seu contato profissional.</p>
+    <div class="field"><label for="account-about">Serviços oferecidos</label>
+      <textarea id="account-about" name="about" required minlength="10" maxlength="300">${safe(account.about)}</textarea></div>` : '';
+  return `<form id="account-form" ${createProfile ? 'data-create-profile' : ''}>
+    <p class="muted">${roleLabel(account.role)}</p>
+    <div class="field"><label for="account-id">ID de acesso</label><input id="account-id" readonly value="${safe(account.id)}"></div>
+    <div class="field"><label for="account-name">Nome</label>
+      <input id="account-name" name="name" required minlength="2" maxlength="80" value="${safe(account.name)}"></div>
+    <div class="field"><label for="account-email">E-mail</label>
+      <input id="account-email" name="email" type="email" required maxlength="254" value="${safe(account.email)}"></div>
+    <div class="field"><label for="account-phone">Celular com DDD</label>
+      <input id="account-phone" name="phone" type="tel" autocomplete="tel" maxlength="25" ${createProfile || account.phone ? 'required' : ''} value="${safe(account.phone)}"></div>
+    ${details}
+    <div class="field"><label for="account-new-password">Nova senha (opcional)</label>
+      <input id="account-new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128"></div>
+    <div class="field"><label for="account-current-password">Senha atual para salvar</label>
+      <input id="account-current-password" name="currentPassword" type="password" autocomplete="current-password" required></div>
+    <p id="account-error" class="form-error hidden" role="alert"></p>
+    <div class="dialog-actions"><button class="button secondary" type="button" data-close>Cancelar</button>
+      <button class="button primary" type="submit">${createProfile ? 'Criar perfil profissional' : 'Salvar alterações'}</button></div>
+    </form>${createProfile ? '' : '<button class="text-button danger-link" type="button" data-delete-account>Excluir minha conta</button>'}`;
+}
 function showAccountForm(){if(account)modal('Minha conta',accountForm())}
 function confirmDeleteAccount(){modal('Excluir minha conta','<p class="muted">Sua conta, suas experiências e as comunidades que você criou serão excluídas.'+(account?.role==='professional'?' Seu perfil profissional e as experiências associadas a ele também serão removidos.':'')+' Informe sua senha para confirmar.</p><form id="delete-account-form"><div class="field"><label for="delete-account-password">Senha atual</label><input id="delete-account-password" name="password" type="password" autocomplete="current-password" required></div><p id="delete-account-error" class="form-error hidden" role="alert"></p><div class="dialog-actions"><button class="button secondary" type="button" data-account-back>Cancelar</button><button class="button danger" type="submit">Excluir conta</button></div></form>')}
 $('#user-name').addEventListener('click',showAccountForm);
+$('#create-provider-profile').addEventListener('click', () => {
+  if (account?.role === 'resident') modal('Criar meu perfil profissional', accountForm(true));
+});
+$('#edit-provider-profile').addEventListener('click', () => {
+  if (account?.role === 'professional') modal('Editar perfil profissional', accountForm());
+});
 $('#community-menu-button').addEventListener('click',()=>{menuOpen=!menuOpen;refresh()});
 $('#community-menu').addEventListener('click',e=>{const item=e.target.closest('[data-select]');if(!item)return;data.selectedByUser[data.currentUserId]=item.dataset.select;menuOpen=false;save();refresh()});
-$('#search-button').addEventListener('click',()=>{if(!selected()){toast('Crie uma comunidade ou aceite um convite para buscar indicações.');return}screen='recommendations';searchText='';showSaved=false;showMine=false;$('#search-input').value='';$('#category-filter').value='';$('#sort-pros').value='recommended';refresh()});
+$('#search-button').addEventListener('click',()=>{if(!selected()){toast(account?.role==='moderator'?'Crie uma comunidade ou aceite um convite.':'Aceite um convite para buscar indicações.');return}screen='recommendations';searchText='';showSaved=false;showMine=false;$('#search-input').value='';$('#category-filter').value='';$('#sort-pros').value='recommended';refresh()});
 $('#back-home').addEventListener('click',()=>{screen='home';refresh()});
 $('#create-button').addEventListener('click',()=>modal('Criar nova comunidade','<form id="create-form"><div class="field"><label for="new-community-name">Nome da comunidade</label><input id="new-community-name" required maxlength="80" placeholder="Ex.: Condomínio das Palmeiras"></div><div class="dialog-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button primary" type="submit">Criar comunidade</button></div></form>'));
 function showInvitations(){const invites=data.invitations.filter(x=>x.email===account?.email&&x.status==='pending');modal('Seus convites',invites.length?'<div class="list">'+invites.map(x=>{const c=data.communities.find(y=>y.id===x.communityId);return '<div class="list-item"><div><strong>'+safe(c?c.name:'Comunidade indisponível')+'</strong><p class="muted">Convite de '+safe(x.sender)+'</p></div><div><button class="button primary" data-accept="'+safe(x.id)+'">Aceitar</button> <button class="button secondary" data-decline="'+safe(x.id)+'">Recusar</button></div></div>'}).join('')+'</div>':'<p class="muted">Você ainda não recebeu convites.</p>')}
 $('#notifications-button').addEventListener('click',showInvitations);
-function showResidents(){const c=selected();if(!c)return;modal('Residentes · '+c.name,'<div class="list">'+c.members.map(id=>{const u=data.users.find(x=>x.id===id),moderator=moderators(c).includes(id);return '<div class="list-item"><div><strong>'+safe(u?u.name:'Residente')+'</strong><p class="muted">'+(id===c.creatorId?'Criador da comunidade':moderator?'Moderador':'Residente')+'</p></div><div class="resident-actions">'+(isCreator(c)&&id!==c.creatorId?'<button class="button secondary" data-toggle-moderator="'+safe(id)+'">'+(moderator?'Remover moderação':'Adicionar moderador')+'</button>':'')+(canExpel(c,id)?'<button class="button secondary danger-button" data-expel="'+safe(id)+'">Expulsar</button>':'')+'</div></div>'}).join('')+'</div>')}
+function showResidents(){const c=selected();if(!c)return;modal('Residentes · '+c.name,'<div class="list">'+c.members.map(id=>{const u=data.users.find(x=>x.id===id),moderator=moderators(c).includes(id);return '<div class="list-item"><div><strong>'+safe(u?u.name:'Residente')+'</strong><p class="muted">'+(id===c.creatorId?'Criador da comunidade':moderator?'Moderação delegada':roleLabel(u?.role))+'</p></div><div class="resident-actions">'+(isCreator(c)&&id!==c.creatorId?'<button class="button secondary" data-toggle-moderator="'+safe(id)+'">'+(moderator?'Remover moderação':'Adicionar moderador')+'</button>':'')+(canExpel(c,id)?'<button class="button secondary danger-button" data-expel="'+safe(id)+'">Expulsar</button>':'')+'</div></div>'}).join('')+'</div>')}
 $('#residents-button').addEventListener('click',showResidents);
 function confirmExpel(id){const c=selected(),u=data.users.find(x=>x.id===id);if(!canExpel(c,id))return;modal('Expulsar residente','<p class="muted">Remover '+safe(u?u.name:'este residente')+' de '+safe(c.name)+'? A pessoa perderá acesso à comunidade.</p><div class="dialog-actions"><button class="button secondary" data-show-residents>Cancelar</button><button class="button danger" data-confirm-expel="'+safe(id)+'">Expulsar residente</button></div>')}
 function confirmDeleteProfessional(id){const c=selected(),group=groupById(id);if(!canDeleteProfessional(c)||!group)return;modal('Excluir profissional','<p class="muted">Excluir '+safe(group.name)+' e todas as experiências dele nesta comunidade? Esta ação não pode ser desfeita no mockup.</p><div class="dialog-actions"><button class="button secondary" data-profile="'+safe(group.id)+'">Cancelar</button><button class="button danger" data-confirm-delete-professional="'+safe(group.id)+'">Excluir profissional</button></div>')}
 function confirmDeleteExperience(id){const c=selected(),row=data.recommendations.find(x=>x.id===id&&x.communityId===c?.id&&x.authorId===data.currentUserId);if(!row)return;modal('Excluir minha experiência','<p class="muted">Excluir sua experiência com '+safe(row.name)+'? Ela deixará de aparecer para a comunidade.</p><div class="dialog-actions"><button class="button secondary" data-profile="'+safe(row.professionalId||row.id)+'">Cancelar</button><button class="button danger" data-confirm-delete-experience="'+safe(row.id)+'">Excluir experiência</button></div>')}
-$('#invite-button').addEventListener('click',()=>{const c=selected();if(!c||c.creatorId!==data.currentUserId)return;modal('Convidar residente','<p class="muted">O convite aparecerá nas notificações da conta cadastrada com este email.</p><form id="invite-form"><div class="field"><label for="invite-email">Email do residente</label><input id="invite-email" type="email" autocomplete="email" required placeholder="vizinho@exemplo.com"></div><div class="dialog-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button primary" type="submit">Enviar convite</button></div></form>')});
+$('#invite-button').addEventListener('click',()=>{const c=selected();if(!(isCreator(c)||isModerator(c)))return;modal('Convidar participante','<p class="muted">O convite aparecerá nas notificações da conta cadastrada com este email.</p><form id="invite-form"><div class="field"><label for="invite-email">E-mail do participante</label><input id="invite-email" type="email" autocomplete="email" required placeholder="vizinho@exemplo.com"></div><div class="dialog-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button primary" type="submit">Enviar convite</button></div></form>')});
 $('#recommend-button').addEventListener('click',showCatalog);
 $('#catalog-back').addEventListener('click',()=>{screen='recommendations';refresh()});
 $('#catalog-search').addEventListener('input',renderCatalog);
@@ -416,7 +609,19 @@ $('#modal').addEventListener('submit',async e=>{
   const form=e.target;
   if(form.id==='account-form'){
     const fields=new FormData(form),payload=Object.fromEntries(fields.entries()),error=$('#account-error'),submit=form.querySelector('[type="submit"]');submit.disabled=true;
-    try{account=await authRequest('/api/me','PATCH',payload);await initServer();closeModal();toast('Conta atualizada.')}catch(cause){error.textContent=cause.message;error.classList.remove('hidden')}finally{submit.disabled=false}
+    if (form.hasAttribute('data-create-profile')) payload.professional = true;
+    try {
+      account = await authRequest('/api/me', 'PATCH', payload);
+      refresh();
+      await pollServer();
+      closeModal();
+      toast(payload.professional ? 'Perfil profissional criado.' : 'Conta atualizada.');
+    } catch (cause) {
+      error.textContent = cause.message;
+      error.classList.remove('hidden');
+    } finally {
+      submit.disabled = false;
+    }
     return;
   }
   if(form.id==='delete-account-form'){
@@ -426,8 +631,12 @@ $('#modal').addEventListener('submit',async e=>{
   }
   if(form.id==='create-form'){
     const name=$('#new-community-name').value.trim();if(!name)return;
-    const c={id:uid(),name,creatorId:data.currentUserId,members:[data.currentUserId]};
-    data.communities.push(c);data.selectedByUser[data.currentUserId]=c.id;closeModal();toast('Comunidade criada.');
+    const submit=form.querySelector('[type=submit]');submit.disabled=true;
+    try {
+      const c=await authRequest('/api/communities','POST',{name});
+      data.selectedByUser[data.currentUserId]=c.id;saveLocal();await pollServer();closeModal();refresh();toast('Comunidade criada.');
+    } catch (error) { toast(error.message); } finally { submit.disabled=false; }
+    return;
   }
   if(form.id==='invite-form'){
     const email=$('#invite-email').value.trim().toLowerCase(),c=selected();if(!email||!c)return;
@@ -467,8 +676,8 @@ $('#modal').addEventListener('submit',async e=>{
   if(form.id==='report-form'){closeModal();toast('Relato simulado registrado. Nenhuma denúncia foi enviada.')}
   save();refresh();
 });
-void initServer();
 </script>
+<script src="/community-feed.js"></script>
 </body></html>
 
 

@@ -12,8 +12,7 @@ const freePort = () => new Promise((resolve, reject) => {
   socket.on('error', reject);
 });
 
-test('contas, profissionais, convites, imagens e exclusão sincronizam no servidor', async () => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'entreagente-test-'));
+async function startServer(folder) {
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: __dirname,
@@ -23,12 +22,32 @@ test('contas, profissionais, convites, imagens e exclusão sincronizam no servid
   let output = '';
   child.stdout.on('data', chunk => { output += chunk; });
   child.stderr.on('data', chunk => { output += chunk; });
+  const stopped = new Promise(resolve => child.once('close', resolve));
+  const close = async () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await stopped;
+  };
   const url = 'http://127.0.0.1:' + port;
   const json = async (route, method, body, cookie = '') => fetch(url + route, {
     method,
     headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
+  for (let i = 0; i < 60; i++) {
+    try {
+      const response = await fetch(url + '/');
+      await response.text();
+      if (response.ok) return { url, json, close };
+    } catch { /* O servidor pode ainda estar iniciando. */ }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  await close();
+  throw new Error('O servidor não iniciou. ' + output);
+}
+
+test('contas, profissionais, convites, imagens e exclusão sincronizam no servidor', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'entreagente-test-'));
+  const { url, json, close } = await startServer(folder);
   const state = async cookie => (await (await json('/api/state', 'GET', undefined, cookie)).json());
   const sync = async (cookie, base, next) => {
     const response = await json('/api/sync', 'POST', { base, next }, cookie);
@@ -41,29 +60,22 @@ test('contas, profissionais, convites, imagens e exclusão sincronizam no servid
     return { user: await response.json(), cookie: response.headers.get('set-cookie').split(';')[0] };
   };
   try {
-    let ready = false, lastError = '';
-    for (let i = 0; i < 40; i++) {
-      try { const response = await fetch(url + '/'); if (response.ok) { ready = true; break; } lastError = String(response.status); }
-      catch (error) { lastError = String(error.cause || error); }
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
-    assert.ok(ready, 'servidor iniciou: ' + output + ' / acesso: ' + lastError);
     assert.equal((await json('/api/state', 'GET')).status, 401);
 
-    const ana = await register({ name: 'Ana', email: 'ana@example.com', password: 'senha-ana-123' });
+    const ana = await register({ role: 'moderator', phone: '21900000001', name: 'Ana', email: 'ana@example.com', password: 'senha-ana-123' });
     assert.equal((await json('/api/login', 'POST', { email: 'ana@example.com', password: 'errada' })).status, 401);
-    assert.equal((await json('/api/register', 'POST', { name: 'Outra', email: 'ANA@example.com', password: 'outra-senha' })).status, 409);
-    const bia = await register({ name: 'Bia', email: 'bia@example.com', password: 'senha-bia-123' });
-    const jose = await register({ name: 'José Wilson', email: 'jose@example.com', password: 'senha-jose-123', professional: true,
-      category: 'Reparos', contact: '000', about: 'Pequenos reparos em casa' });
+    assert.equal((await json('/api/register', 'POST', { role: 'resident', phone: '21900000002', name: 'Outra', email: 'ANA@example.com', password: 'outra-senha' })).status, 409);
+    const bia = await register({ role: 'resident', phone: '21900000003', name: 'Bia', email: 'bia@example.com', password: 'senha-bia-123' });
+    const jose = await register({ role: 'professional', name: 'José Wilson', email: 'jose@example.com', password: 'senha-jose-123',
+      category: 'Reparos', phone: '21900000004', about: 'Pequenos reparos em casa' });
     assert.equal(jose.user.role, 'professional');
     const catalog = await state(ana.cookie);
     assert.equal(catalog.professionals[0].name, 'José Wilson');
     assert.equal(catalog.users.length, 3);
     assert.doesNotMatch(JSON.stringify(catalog), /senha-ana-123|passwordHash|salt/);
-    const professionalEdit = await json('/api/me', 'PATCH', { name: 'José Wilson', email: 'jose@example.com', currentPassword: 'senha-jose-123', category: 'Reparos', contact: '111', about: 'Reparos e manutenção residencial' }, jose.cookie);
+    const professionalEdit = await json('/api/me', 'PATCH', { name: 'José Wilson', email: 'jose@example.com', currentPassword: 'senha-jose-123', category: 'Reparos', phone: '21900000005', about: 'Reparos e manutenção residencial' }, jose.cookie);
     assert.equal(professionalEdit.status, 200);
-    assert.equal((await state(ana.cookie)).professionals[0].contact, '111');
+    assert.equal((await state(ana.cookie)).professionals[0].phone, '21900000005');
     const authFile = fs.readFileSync(path.join(folder, 'entreagente-auth.json'), 'utf8');
     assert.doesNotMatch(authFile, /senha-ana-123|senha-bia-123|senha-jose-123/);
 
@@ -103,13 +115,244 @@ test('contas, profissionais, convites, imagens e exclusão sincronizam no servid
     assert.equal((await json('/api/me', 'DELETE', { password: 'errada' }, bia.cookie)).status, 403);
     assert.equal((await json('/api/me', 'DELETE', { password: 'senha-bia-123' }, bia.cookie)).status, 200);
     assert.equal((await json('/api/me', 'GET', undefined, bia.cookie)).status, 401);
+    for (const identifier of [bia.user.id, 'bia@example.com']) {
+      assert.equal((await json('/api/login', 'POST', { identifier, password: 'senha-bia-123' })).status, 401);
+    }
     assert.equal((await state(ana.cookie)).recommendations.length, 0);
     assert.equal((await fetch(url + '/api/images/' + imageId, { headers: { Cookie: ana.cookie } })).status, 404);
     assert.equal((await state(ana.cookie)).communities[0].members.length, 1);
     assert.equal((await json('/api/me', 'DELETE', { password: 'senha-nova-123' }, ana.cookie)).status, 200);
     assert.equal((await state(jose.cookie)).communities.length, 0);
+    const newBia = await register({ role: 'resident', phone: '21900000006', name: 'Beatriz', email: 'bia@example.com', password: 'outra-senha-bia' });
+    assert.notEqual(newBia.user.id, bia.user.id);
   } finally {
-    child.kill();
+    await close();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('e-mail e ID identificam o mesmo prestador após editar a conta e reiniciar o servidor', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'entreagente-test-'));
+  let server = await startServer(folder);
+  try {
+    const password = 'senha-de-teste';
+    const original = { name: 'José', email: ' Jose@Example.com ', password, role: 'professional',
+      category: 'Reparos', phone: '(21) 90000-0007', about: 'Manutenção residencial' };
+    const signup = await server.json('/api/register', 'POST', original);
+    assert.equal(signup.status, 200);
+    const account = await signup.json();
+    const sessionCookie = signup.headers.get('set-cookie').split(';')[0];
+    const catalog = async () => (await (await server.json('/api/state', 'GET', undefined, sessionCookie)).json()).professionals;
+    const [profile] = await catalog();
+    assert.equal(profile.ownerId, account.id);
+    assert.notEqual(profile.id, account.id);
+    const login = identifier => server.json('/api/login', 'POST', { identifier, password });
+    assert.equal((await (await login(account.id)).json()).id, account.id);
+    assert.equal((await server.json('/api/login', 'POST', { identifier: account.id, password: 'incorreta' })).status, 401);
+
+    const changes = { name: 'José Silva', email: 'agenda@example.com', currentPassword: password,
+      category: 'Elétrica', phone: '21900000008', about: 'Instalação de luminárias' };
+    const another = await server.json('/api/register', 'POST', { role: 'resident', phone: '21900000009', name: 'José', email: 'vizinho@example.com', password });
+    assert.equal(another.status, 200);
+    assert.equal((await server.json('/api/me', 'PATCH', { ...changes, email: 'VIZINHO@example.com' }, sessionCookie)).status, 409);
+    const edited = await server.json('/api/me', 'PATCH', changes, sessionCookie);
+    assert.equal(edited.status, 200);
+    assert.equal((await edited.json()).id, account.id);
+    assert.equal((await login(original.email)).status, 401);
+    await server.close();
+    server = await startServer(folder);
+
+    for (const identifier of [' AGENDA@example.com ', account.id.toUpperCase()]) {
+      const response = await login(identifier);
+      assert.equal(response.status, 200);
+      const me = await response.json();
+      assert.equal(me.id, account.id);
+      assert.equal(me.role, 'professional');
+      assert.equal(me.email, changes.email);
+      assert.equal(me.about, changes.about);
+    }
+    assert.equal((await login(original.email)).status, 401);
+    assert.deepEqual(await catalog(), [{ id: profile.id, ownerId: account.id, name: changes.name,
+      category: changes.category, email: changes.email, phone: changes.phone, contact: changes.phone, about: changes.about }]);
+  } finally {
+    await server.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('morador pode criar seu perfil profissional com a conta existente uma única vez', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'entreagente-test-'));
+  const { json, close } = await startServer(folder);
+  try {
+    const password = 'senha-de-teste';
+    const signup = await json('/api/register', 'POST', { role: 'resident', phone: '21900000010', name: 'Rita', email: 'rita@example.com', password });
+    assert.equal(signup.status, 200);
+    const original = await signup.json();
+    assert.equal(original.role, 'resident');
+    const cookie = signup.headers.get('set-cookie').split(';')[0];
+    const form = { name: original.name, email: original.email, professional: true,
+      currentPassword: password, category: 'Pintura', phone: '21900000011', about: 'Pintura de interiores' };
+    assert.equal((await json('/api/me', 'PATCH', { ...form, currentPassword: 'incorreta' }, cookie)).status, 403);
+    assert.equal((await json('/api/me', 'PATCH', { ...form, category: '' }, cookie)).status, 400);
+    assert.equal((await (await json('/api/me', 'GET', undefined, cookie)).json()).role, 'resident');
+    for (let i = 0; i < 2; i++) {
+      const saved = await json('/api/me', 'PATCH', form, cookie);
+      assert.equal(saved.status, 200);
+      const me = await saved.json();
+      assert.equal(me.id, original.id);
+      assert.equal(me.role, 'professional');
+      assert.equal(me.about, form.about);
+    }
+    const state = await (await json('/api/state', 'GET', undefined, cookie)).json();
+    assert.equal(state.professionals.length, 1);
+    assert.equal(state.professionals[0].ownerId, original.id);
+    assert.equal(state.users[0].role, 'professional');
+  } finally {
+    await close();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+async function setupProfiles(t) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'entreagente-perfis-'));
+  const server = await startServer(folder);
+  t.after(async () => { await server.close(); fs.rmSync(folder, { recursive: true, force: true }); });
+  const password = 'Senha-local-123';
+  async function register(role, name) {
+    const email = name.toLowerCase() + '@example.test';
+    const body = { role, name, email, password, phone: '+55 (21) 90000-0012' };
+    if (role === 'professional') Object.assign(body, { category: 'Pintura', about: 'Pintura residencial por agendamento' });
+    const res = await server.json('/api/register', 'POST', body);
+    assert.equal(res.status, 200);
+    const me = await res.json();
+    assert.equal(me.role, role);
+    assert.equal(me.phone, '+5521900000012');
+    return { me, cookie: res.headers.get('set-cookie').split(';')[0] };
+  }
+  const state = async user => (await (await server.json('/api/state', 'GET', undefined, user.cookie)).json());
+  async function change(user, edit) {
+    const base = await state(user), next = structuredClone(base);
+    edit(next);
+    return server.json('/api/sync', 'POST', { base, next }, user.cookie);
+  }
+  async function join(manager, guest, groupId) {
+    const id = 'convite-' + guest.me.id + '-' + groupId;
+    assert.equal((await change(manager, data => data.invitations.push({ id, email: guest.me.email, communityId: groupId, status: 'pending' }))).status, 200);
+    assert.equal((await change(guest, data => { data.invitations.find(i => i.id === id).status = 'accepted'; })).status, 200);
+  }
+  return { ...server, register, state, change, join, password };
+}
+
+test('cadastro exige papel e celular e só moderadores criam comunidades', async t => {
+  const { json, register, change, state } = await setupProfiles(t);
+  const fields = { name: 'Pessoa', password: 'Senha-local-123', email: 'pessoa@example.test', phone: '21900000000' };
+  for (const invalid of [{ role: 'outro' }, { role: 'resident', phone: '1234' }, { role: 'moderator', phone: 'do portão' }, { role: 'professional', phone: '' }]) {
+    assert.equal((await json('/api/register', 'POST', { ...fields, ...invalid })).status, 400);
+  }
+  const mod = await register('moderator', 'Marina');
+  const resident = await register('resident', 'Bruno');
+  const pro = await register('professional', 'Paulo');
+  for (const person of [resident, pro]) {
+    assert.equal((await json('/api/communities', 'POST', { name: 'Condomínio' }, person.cookie)).status, 403);
+    const res = await change(person, data => data.communities.push({ id: 'cond1', name: 'Condomínio', creatorId: person.me.id, members: [person.me.id] }));
+    assert.equal(res.status, 403);
+  }
+  const created = await json('/api/communities', 'POST', { name: 'Condomínio Bela Vista' }, mod.cookie);
+  assert.equal(created.status, 201);
+  assert.equal((await created.json()).creatorId, mod.me.id);
+  assert.deepEqual((await state(pro)).communities, []);
+  const publicUsers = (await state(mod)).users;
+  assert.ok(publicUsers.every(u => !('email' in u) && !('phone' in u)));
+});
+
+test('feed respeita participação e recebe publicações dos três perfis em ordem', async t => {
+  const { json, register, join, change, state, password } = await setupProfiles(t);
+  const mod = await register('moderator', 'Marina');
+  const resident = await register('resident', 'Bruno');
+  const pro = await register('professional', 'Paulo');
+  const other = await register('moderator', 'Aline');
+  const created = await json('/api/communities', 'POST', { name: 'Jardins' }, mod.cookie);
+  const group = await created.json();
+  const route = '/api/communities/' + group.id + '/posts';
+  const post = (user, requestId, text) => json(route, 'POST', { requestId, text }, user.cookie);
+  assert.equal((await json(route, 'GET')).status, 401);
+  assert.equal((await json(route, 'GET', undefined, other.cookie)).status, 403);
+  assert.equal((await post(pro, 'antes-do-convite', 'Mensagem')).status, 403);
+  await join(mod, resident, group.id);
+  await join(mod, pro, group.id);
+  for (const [i, user] of [mod, resident, pro].entries()) {
+    const req = 'publicacao-' + i, text = 'Mensagem de ' + user.me.name;
+    const response = await post(user, req, text);
+    assert.equal(response.status, 201);
+    const sent = await response.json();
+    assert.equal(sent.authorRole, user.me.role);
+    assert.equal((await (await post(user, req, text)).json()).id, sent.id);
+  }
+  assert.equal((await post(pro, 'publicacao-com-erro', '   ')).status, 400);
+  const posts = (await (await json(route, 'GET', undefined, resident.cookie)).json()).posts;
+  assert.deepEqual(posts.map(p => p.authorRole), ['professional', 'resident', 'moderator']);
+  assert.deepEqual(posts.map(p => p.text), ['Mensagem de Paulo', 'Mensagem de Bruno', 'Mensagem de Marina']);
+  assert.equal((await state(other)).posts, undefined);
+  const remove = await change(mod, data => { const c = data.communities.find(c => c.id === group.id); c.members = c.members.filter(id => id !== pro.me.id); });
+  assert.equal(remove.status, 200);
+  assert.equal((await json(route, 'GET', undefined, pro.cookie)).status, 403);
+  assert.equal((await post(pro, 'depois-de-sair', 'Mensagem')).status, 403);
+  assert.equal((await json('/api/me', 'DELETE', { password }, resident.cookie)).status, 200);
+  const remaining = (await (await json(route, 'GET', undefined, mod.cookie)).json()).posts;
+  assert.deepEqual(remaining.map(p => p.authorRole), ['professional', 'moderator']);
+});
+
+test('link público usa a ficha profissional e exibe somente os dados de apresentação', async t => {
+  const { url, json, register, password } = await setupProfiles(t);
+  const pro = await register('professional', 'Paulo');
+  const link = url + '/p/' + pro.me.professionalId;
+  const lookup = await fetch(link);
+  assert.equal(lookup.status, 200);
+  const html = await lookup.text();
+  for (const value of [pro.me.name, pro.me.category, pro.me.about]) assert.ok(html.includes(value));
+  for (const value of [pro.me.email, pro.me.phone, pro.me.id, password]) assert.equal(html.includes(value), false);
+  const changed = await json('/api/me', 'PATCH', { ...pro.me, email: 'agenda@example.test', phone: '21900000013', about: 'Novos serviços de pintura', currentPassword: password }, pro.cookie);
+  assert.equal(changed.status, 200);
+  assert.ok((await (await fetch(link)).text()).includes('Novos serviços de pintura'));
+  assert.equal((await fetch(url + '/p/' + pro.me.id)).status, 404);
+  assert.equal((await json('/api/me', 'DELETE', { password }, pro.cookie)).status, 200);
+  assert.equal((await fetch(link)).status, 404);
+});
+
+test('migração reconhece a moderação anterior e preserva o login e o contato do prestador', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'entreagente-migracao-'));
+  const { randomUUID, scryptSync } = require('node:crypto');
+  const password = 'Senha-anterior-123';
+  const make = (name, role) => ({ id: randomUUID(), name, email: name.toLowerCase() + '@example.test',
+    role, salt: 'teste-de-migracao', passwordHash: scryptSync(password, 'teste-de-migracao', 64).toString('hex') });
+  const owner = make('Ana', 'resident'), delegate = make('Rita', 'resident'), resident = make('Bia', 'resident'), pro = make('Paulo', 'professional');
+  const accounts = [owner, delegate, resident, pro];
+  const profileId = randomUUID();
+  fs.writeFileSync(path.join(folder, 'entreagente-auth.json'), JSON.stringify({ accounts, sessions: [] }));
+  fs.writeFileSync(path.join(folder, 'data.json'), JSON.stringify({
+    users: accounts.map(({ id, name, role }) => ({ id, name, role })),
+    communities: [{ id: 'c1', name: 'Antiga', creatorId: owner.id, members: [owner.id, delegate.id, resident.id], moderators: [delegate.id] }],
+    professionals: [{ id: profileId, ownerId: pro.id, name: pro.name, category: 'Limpeza', contact: '(21) 90000-0000', about: 'Limpeza de apartamentos' }]
+  }));
+  const { json, close } = await startServer(folder);
+  try {
+    for (const [person, role] of [[owner, 'moderator'], [delegate, 'moderator'], [resident, 'resident'], [pro, 'professional']]) {
+      const res = await json('/api/login', 'POST', { identifier: person.id, password });
+      assert.equal(res.status, 200);
+      const me = await res.json();
+      assert.equal(me.id, person.id);
+      assert.equal(me.role, role);
+      if (person === pro) {
+        assert.equal(me.phone, '21900000000');
+        assert.equal(me.professionalId, profileId);
+        const cookie = res.headers.get('set-cookie').split(';')[0];
+        const state = await (await json('/api/state', 'GET', undefined, cookie)).json();
+        assert.equal(state.professionals[0].phone, me.phone);
+        assert.equal(state.professionals[0].email, undefined);
+      }
+    }
+  } finally {
+    await close();
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
