@@ -1,3 +1,4 @@
+const { removeAccount } = require('./social-model');
 const { readJson } = require('./http-json');
 const fs = require('node:fs');
 const { randomBytes, randomUUID, createHash, scryptSync, timingSafeEqual } = require('node:crypto');
@@ -41,7 +42,7 @@ function indexAccounts(accounts) {
   return { byId, idByEmail };
 }
 
-function createAuth({ file, state, persistState, cleanupImages }) {
+function createAuth({ file, state, persistState, cleanupImages, discardFeedPhotos }) {
   let auth;
   try { auth = JSON.parse(fs.readFileSync(file, 'utf8')); }
   catch (error) {
@@ -214,7 +215,7 @@ function createAuth({ file, state, persistState, cleanupImages }) {
         }
         state.invitations = state.invitations.filter(item => item.email !== account.email && item.senderId !== account.id && !ownedCommunities.has(item.communityId));
         state.recommendations = state.recommendations.filter(item => item.authorId !== account.id && !ownedCommunities.has(item.communityId) && !ownedProfessionals.has(item.professionalId));
-        state.posts = state.posts.filter(post => post.authorId !== account.id && !ownedCommunities.has(post.communityId));
+        const removedPosts = removeAccount(state, account.id, ownedCommunities);
         delete state.savedByUser[account.id];
         for (const [userId, keys] of Object.entries(state.savedByUser)) {
           state.savedByUser[userId] = keys.filter(key => ![...ownedCommunities].some(id => key.startsWith(id + ':')) && ![...ownedProfessionals].some(id => key.endsWith(':' + id)));
@@ -223,6 +224,7 @@ function createAuth({ file, state, persistState, cleanupImages }) {
         persistState();
         save(auth.accounts.filter(item => item.id !== account.id),
           auth.sessions.filter(item => item.accountId !== account.id));
+        discardFeedPhotos(removedPosts);
         send(res, 200, { ok: true }, { 'Set-Cookie': cookie(req, '', 0) });
         return true;
       }

@@ -184,6 +184,7 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 .feed-post p{margin:.45rem 0 0;white-space:pre-wrap}.feed-post small{display:block;color:var(--muted)}
 #share-provider{margin:.4rem 0}.provider-details dd{overflow-wrap:anywhere}
 </style>
+<link rel="stylesheet" href="/feed.css">
 </head>
 <body>
 <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -214,7 +215,38 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 <div id="professional-fields" class="hidden"><div class="field"><label for="signup-category">Categoria</label><select id="signup-category" name="category"><option value="">Selecione</option><option>Elétrica</option><option>Hidráulica</option><option>Limpeza</option><option>Pintura</option><option>Reparos</option><option>Climatização</option></select></div><p class="muted">Seu e-mail e celular aparecem como contato profissional para usuários conectados. O link de compartilhamento exibe seu nome, categoria e serviços.</p><div class="field"><label for="signup-about">Serviços oferecidos</label><textarea id="signup-about" name="about" minlength="10" maxlength="300"></textarea></div></div><button class="button primary full" type="submit">Criar conta</button></form><form id="login-form" class="hidden"><div class="field"><label for="login-identifier">E-mail ou ID de acesso</label>
 <input id="login-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></div><div class="field"><label for="login-password">Senha</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div><button class="button primary full" type="submit">Entrar</button></form><p id="auth-error" class="form-error hidden" role="alert"></p><p class="muted">Não é necessário confirmar o email neste protótipo.</p></section></div>
 <main id="app-screen" class="hidden">
-<section id="home-view" class="hero">
+<nav id="social-nav" class="social-nav" aria-label="Navegação principal">
+  <button data-dest="home"><span class="nav-symbol" data-icon="home"></span>Feed</button>
+  <button data-dest="professionals"><span class="nav-symbol" data-icon="people"></span>Profissionais</button>
+  <button data-dest="publish"><span class="nav-symbol nav-add" data-icon="plus"></span>Publicar</button>
+  <button data-dest="activity"><span class="nav-symbol" data-icon="bell"></span>Atividade <span id="activity-count" class="social-count hidden"></span></button>
+  <button data-dest="hub"><span class="nav-symbol" data-icon="person"></span>Meu perfil</button>
+</nav>
+<section id="home-view" class="social-shell">
+  <div class="social-heading"><h1>Feed do condomínio</h1>
+    <div class="social-picker"><label for="feed-switch">Condomínio</label><select id="feed-switch"></select></div>
+  </div>
+  <div class="social-columns">
+    <div class="social-stream">
+      <section class="social-panel story-panel" id="story-panel" aria-labelledby="stories-title"><h2 id="stories-title">Stories</h2>
+        <div class="story-track"><button id="add-story" class="story-item" type="button"><span class="story-initial new-story" aria-hidden="true">+</span>Seu story</button><div id="story-list"></div></div>
+      </section>
+      <div class="social-panel compose-bar" id="compose-bar"><span id="compose-avatar" class="member-avatar"></span><button id="open-composer" type="button">Compartilhe com seus vizinhos</button><button id="open-photo" class="icon-action" type="button" aria-label="Publicar foto"><span data-icon="photo"></span></button></div>
+      <div class="stream-head"><h2>Publicações</h2><label class="filter-label" for="feed-filter"><span class="social-sr">Filtrar publicações</span><select id="feed-filter">
+        <option value="all">Todas</option><option value="no-service">Sem ofertas de serviços</option><option value="notice">Avisos oficiais</option><option value="request">Pedidos de indicação</option><option value="service">Serviços</option><option value="found">Achados</option><option value="donation">Doações</option><option value="trade">Trocas</option><option value="event">Eventos</option>
+      </select></label></div>
+      <p id="feed-status" role="status" class="feed-message"></p><div id="feed-list" aria-label="Publicações da comunidade"></div>
+    </div>
+    <aside class="social-panel community-tools"><h2>Minha comunidade</h2><p id="feed-community"></p>
+      <button type="button" id="direct-members"><span data-icon="people"></span>Participantes</button>
+      <button type="button" id="direct-invite"><span data-icon="mail"></span>Convidar participante</button>
+      <button type="button" id="direct-reports"><span data-icon="flag"></span>Denúncias do feed</button>
+      <button type="button" id="direct-inbox"><span data-icon="mail"></span>Meus convites</button>
+      <button type="button" id="direct-create"><span data-icon="plus"></span>Criar comunidade</button>
+    </aside>
+  </div>
+</section>
+<section id="hub-view" class="hero hidden">
 <section id="provider-home" class="panel provider-home hidden" aria-labelledby="provider-heading">
   <h1 id="provider-heading">Meu perfil profissional</h1>
   <p class="provider-name" id="provider-name"></p>
@@ -237,16 +269,8 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
   <p class="muted">Crie comunidades e gerencie os participantes das que você administra.</p>
 </section>
 <div id="resident-intro" class="hero-copy"><p class="eyebrow">Perfil de morador</p><h1>Quem seus vizinhos indicam?</h1><p class="muted">Encontre profissionais recomendados por quem mora perto.</p><button id="create-provider-profile" class="button secondary" type="button">Criar meu perfil profissional</button><svg class="town" viewBox="0 0 190 182" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><circle cx="146" cy="38" r="19" fill="#ffda58"/><path d="M3 175h185M6 147h23m-12 7h9" fill="none" stroke="#9ab7f8" stroke-width="2"/><g fill="#1a4099" stroke="#cbdbff" stroke-width="2.2" stroke-linejoin="round"><path d="M22 175v-48l24-12 21 12v48m-45-48 24 10 21-10m-21 10v38"/><path d="M66 175V80l31-15 30 14v96m-61-95 31 15 30-16m-30 16v80"/><path d="M111 175v-64l31-16 28 12v68m-59-64 31 14 28-18m-28 18v50"/><path d="M156 175v-35l21-10 17 9m-38 1 21 9 17-10m-17 10v26"/></g><g fill="none" stroke="#cbdbff" stroke-width="2"><path d="m75 95 10 5m-10 10 10 5m-10 10 10 5m-10 10 10 5m22-60 8-4m-8 18 8-4m-8 18 8-4m-79 18 6 3m-6 8 6 3m20-9 5-2m60-23 9 4m-9 9 9 4m-9 10 9 4m18-24 8-4m-8 18 8-4"/></g></svg></div><div class="panel home-card"><h2>Suas comunidades</h2><p class="muted">Escolha onde deseja buscar.</p><button id="community-menu-button" class="menu-button" type="button" aria-expanded="false"><span id="selected-community">Nenhuma comunidade ainda</span><span>⌄</span></button><div id="community-menu" class="community-menu hidden"></div><button id="search-button" class="button primary full">Buscar indicações</button><div id="home-management" class="stack subsection hidden"><button class="button secondary full" type="button" id="home-invite">Convidar participante</button>
-<button class="button secondary full" type="button" id="home-members">Gerenciar participantes</button></div><div id="create-controls" class="subsection stack hidden"><button id="create-button" class="button secondary full">Criar nova comunidade</button></div></div>
-<section id="community-feed" class="panel home-card" aria-labelledby="feed-heading">
-  <h2 id="feed-heading">Feed da comunidade</h2><p id="feed-community" class="muted"></p>
-  <form id="feed-form" class="hidden">
-    <div class="field"><label for="feed-text">Nova publicação</label><textarea id="feed-text" required maxlength="1000" rows="3"></textarea></div>
-    <button class="button primary" type="submit">Publicar no feed</button>
-  </form>
-  <p id="feed-error" class="form-error hidden" role="alert"></p>
-  <p id="feed-status" class="muted" role="status"></p><div id="feed-list"></div>
-</section></section>
+<button class="button secondary full" type="button" id="home-members">Gerenciar participantes</button><button class="button secondary full" type="button" id="hub-reports">Denúncias do feed</button></div><div id="create-controls" class="subsection stack hidden"><button id="create-button" class="button secondary full">Criar nova comunidade</button></div></div>
+</section>
 <section id="recommendations-view" class="hidden"><div class="page-head"><div><button id="back-home" class="text-button">← Início</button><p class="eyebrow" id="community-eyebrow"></p></div><div class="page-head-actions"><button id="residents-button" class="button secondary">Residentes</button><button id="invite-button" class="button secondary hidden">Convidar</button><button id="recommend-button" class="button primary">Indicar profissional</button></div></div><nav id="professional-nav" class="professional-nav" aria-label="Profissionais"><div class="sidebar-brand"><span class="brand-icon"><svg aria-hidden="true"><use href="#i-home"/></svg></span><span>entre<span class="brand-light">agente</span><small>CONFIANÇA QUE MORA PERTO</small></span></div><p class="sidebar-label">SUA COMUNIDADE</p><div id="sidebar-community-name" class="sidebar-community"></div><p class="sidebar-label sidebar-nav-label">COMUNIDADE</p><button type="button" data-pro-view="explorar"><svg aria-hidden="true"><use href="#i-grid"/></svg>Encontrar profissionais</button><button type="button" data-pro-view="indicacoes"><svg aria-hidden="true"><use href="#i-users"/></svg>Minhas indicações <span id="mine-count" class="nav-count">0</span></button><button type="button" data-pro-view="salvos"><svg aria-hidden="true"><use href="#i-heart"/></svg>Profissionais salvos <span id="saved-count" class="nav-count">0</span></button></nav><div class="search-area"><div class="search-field"><svg class="search-icon" aria-hidden="true"><use href="#i-search"/></svg><input id="search-input" class="search" type="search" placeholder="Qual serviço você está procurando?" aria-label="Buscar por nome, categoria ou serviço"><span class="search-hint">Nome ou serviço</span></div></div><div id="category-buttons" class="categories" role="group" aria-label="Categorias de serviço"></div><select id="category-filter" class="hidden" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option><option>Elétrica</option><option>Hidráulica</option><option>Limpeza</option><option>Pintura</option><option>Reparos</option><option>Climatização</option></select><div class="results-toolbar"><div><h2 id="results-heading">Profissionais da comunidade</h2><span id="results-count" class="muted"></span></div><label class="sort-label">Ordenar por <select id="sort-pros" aria-label="Ordenar profissionais"><option value="recommended">Mais recomendações</option><option value="rating">Melhor avaliação</option><option value="name">Nome de A a Z</option></select></label></div><div id="recommendations-list" class="professional-grid"></div><p class="bottom-note">ⓘ As indicações refletem experiências dos moradores. Não representam credenciamento ou garantia do condomínio.</p></section>
 <section id="catalog-view" class="hidden"><div class="page-head"><div><button id="catalog-back" class="text-button">← Indicações</button><p class="eyebrow">Profissionais cadastrados</p><h2>Quem você deseja indicar?</h2></div></div><div class="search-field"><svg class="search-icon" aria-hidden="true"><use href="#i-search"/></svg><input id="catalog-search" class="search" type="search" placeholder="Buscar profissional ou serviço" aria-label="Buscar profissionais cadastrados"></div><div id="catalog-list" class="catalog-list"></div></section>
 </main>
@@ -336,6 +360,7 @@ async function pollServer(){
     serverBase = remote;
     applyShared(remote);
     if(screen === 'home') void loadFeed();
+    void loadActivity();
   } catch { /* Os dados locais continuam disponíveis até a conexão voltar. */ }
 }
 async function initServer(){
@@ -377,7 +402,34 @@ function renderProviderHome() {
   $('#provider-phone').textContent = account.phone || 'Ainda não informado';
   $('#provider-account-id').value = account.id;
 }
-function refresh(){const u=user();$('#auth-screen').classList.toggle('hidden',!!u);$('#app-screen').classList.toggle('hidden',!u);$('#account-actions').classList.toggle('hidden',!u);if(!u){selectFeed(null);return}renderProviderHome();$('#user-name').textContent=u.name;const pending=data.invitations.filter(x=>x.email===account?.email&&x.status==='pending').length;$('#invite-badge').textContent=pending;$('#invite-badge').classList.toggle('hidden',!pending);const community=selected();selectFeed(screen==='home' ? community : null);$('#home-management').classList.toggle('hidden',!(isCreator(community)||isModerator(community)));$('#selected-community').textContent=community?community.name:'Nenhuma comunidade ainda';$('#community-menu-button').setAttribute('aria-expanded',String(menuOpen));$('#community-menu').classList.toggle('hidden',!menuOpen||!joined().length);$('#community-menu').innerHTML=joined().map(x=>'<button type="button" data-select="'+safe(x.id)+'">'+safe(x.name)+'</button>').join('');$('#home-view').classList.toggle('hidden',screen!=='home');$('#recommendations-view').classList.toggle('hidden',screen!=='recommendations'||!community);$('#catalog-view').classList.toggle('hidden',screen!=='catalog'||!community);$('#app-screen').classList.toggle('recommendations-layout',(screen==='recommendations'||screen==='catalog')&&!!community);if(screen==='recommendations'&&community)renderRecommendations(community);if(screen==='catalog'&&community)renderCatalog()}
+function refresh() {
+  const u = user();
+  $('#auth-screen').classList.toggle('hidden', !!u);
+  $('#app-screen').classList.toggle('hidden', !u);
+  $('#account-actions').classList.toggle('hidden', !u);
+  if (!u) { updateSocialNavigation(null); selectFeed(null); return; }
+  renderProviderHome();
+  $('#user-name').textContent = u.name;
+  const pending = data.invitations.filter(x => x.email === account?.email && x.status === 'pending').length;
+  $('#invite-badge').textContent = pending;
+  $('#invite-badge').classList.toggle('hidden', !pending);
+  const community = selected();
+  if (!community && (screen === 'recommendations' || screen === 'catalog')) screen = 'home';
+  $('#home-management').classList.toggle('hidden', !(isCreator(community) || isModerator(community)));
+  $('#selected-community').textContent = community ? community.name : 'Nenhuma comunidade ainda';
+  $('#community-menu-button').setAttribute('aria-expanded', String(menuOpen));
+  $('#community-menu').classList.toggle('hidden', !menuOpen || !joined().length);
+  $('#community-menu').innerHTML = joined().map(x => '<button type="button" data-select="'+safe(x.id)+'">'+safe(x.name)+'</button>').join('');
+  $('#home-view').classList.toggle('hidden', screen !== 'home');
+  $('#hub-view').classList.toggle('hidden', screen !== 'hub');
+  $('#recommendations-view').classList.toggle('hidden', screen !== 'recommendations');
+  $('#catalog-view').classList.toggle('hidden', screen !== 'catalog');
+  $('#app-screen').classList.toggle('recommendations-layout', screen === 'recommendations' || screen === 'catalog');
+  updateSocialNavigation(community);
+  selectFeed(screen === 'home' ? community : null);
+  if (screen === 'recommendations') renderRecommendations(community);
+  if (screen === 'catalog') renderCatalog();
+}
 function renderRecommendations(community){
   $('#community-eyebrow').textContent=community.name;
   $('#sidebar-community-name').textContent=community.name;
@@ -605,6 +657,7 @@ $('#modal').addEventListener('click',e=>{
   save();showInvitations();refresh();
 });
 $('#modal').addEventListener('submit',async e=>{
+  if(e.target.matches('.social-form'))return;
   e.preventDefault();
   const form=e.target;
   if(form.id==='account-form'){
@@ -634,7 +687,7 @@ $('#modal').addEventListener('submit',async e=>{
     const submit=form.querySelector('[type=submit]');submit.disabled=true;
     try {
       const c=await authRequest('/api/communities','POST',{name});
-      data.selectedByUser[data.currentUserId]=c.id;saveLocal();await pollServer();closeModal();refresh();toast('Comunidade criada.');
+      data.selectedByUser[data.currentUserId]=c.id;saveLocal();await pollServer();closeModal();goSocial();toast('Comunidade criada.');
     } catch (error) { toast(error.message); } finally { submit.disabled=false; }
     return;
   }
@@ -678,6 +731,7 @@ $('#modal').addEventListener('submit',async e=>{
 });
 </script>
 <script src="/community-feed.js"></script>
+<script src="/social-dialogs.js"></script>
 </body></html>
 
 

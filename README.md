@@ -1,6 +1,6 @@
 # entreagente
 
-Mockup de indicações para comunidades. O servidor usa apenas o Node.js, sem instalação de dependências.
+Rede social para condomínios, com feed por comunidade, indicações de profissionais e moderação. Para executar o projeto, use Node.js 18 ou superior. O servidor usa a biblioteca padrão do Node.js.
 
 ## Compartilhar entre dispositivos
 
@@ -14,10 +14,10 @@ Os dados compartilhados ficam em `entreagente-data.json`. Contas e sessões fica
 ## Testar o cadastro e o perfil
 
 1. Em **Cadastro**, informe nome, e-mail, celular com DDD e senha. Escolha **Morador**, **Moderador de condomínio** ou **Prestador de serviços**. O prestador informa também a categoria e os serviços oferecidos.
-2. Entre com o e-mail ou o ID e a senha. O aplicativo abre a tela do papel gravado na conta. O moderador vê **Painel de moderação**, o morador vê sua comunidade e o prestador vê **Meu perfil profissional**.
-3. Como moderador, clique em **Criar nova comunidade**. Selecione-a e clique em **Convidar participante**. Em outra janela ou perfil do navegador, entre como convidado e aceite nas notificações. A criação de comunidades cabe ao perfil de moderador. O criador e seus moderadores locais podem convidar participantes para a comunidade que administram.
-4. Na tela inicial, selecione uma comunidade e escreva em **Feed da comunidade**. Os três perfis participantes podem ler e publicar texto de até 1.000 caracteres. As publicações mais recentes aparecem primeiro e ficam salvas no servidor.
-5. No perfil do prestador, clique em **Editar perfil profissional** para atualizar dados. E-mail e celular aparecem separadamente no contato profissional para usuários conectados. O botão **Copiar link do perfil** gera um endereço estável com nome, categoria e serviços que também abre sem login. Para compartilhar dentro da rede, abra o sistema pelo IP ou nome do servidor antes de copiar o link. Um endereço com `localhost` aponta para o dispositivo de quem o abre.
+2. Entre com o e-mail ou o ID e a senha. Os três perfis começam no **Feed do condomínio**. Em **Meu perfil**, o morador acessa sua comunidade, o moderador encontra o painel de moderação e o prestador pode editar a ficha profissional.
+3. Como moderador, clique em **Criar comunidade**. Clique em **Convidar participante** e informe o e-mail cadastrado do convidado. Em outro perfil de navegador, entre na conta convidada e aceite em **Atividade → Convites**. O criador e os moderadores daquele condomínio podem convidar participantes.
+4. No **Feed**, escolha o condomínio no seletor. Clique em **Publicar**, escreva uma mensagem de até 1.000 caracteres ou anexe uma foto e envie. Abra o mesmo condomínio na conta convidada para curtir ou comentar. Cada condomínio tem seu próprio feed.
+5. Em **Meu perfil**, o prestador pode selecionar **Editar perfil profissional** para atualizar dados. E-mail e celular aparecem separadamente no contato profissional para usuários conectados. O botão **Copiar link do perfil** gera um endereço estável com nome, categoria e serviços que também abre sem login. Para compartilhar dentro da rede, abra o sistema pelo IP ou nome do servidor antes de copiar o link. Um endereço com `localhost` aponta para o dispositivo de quem o abre.
 6. Uma conta de morador pode escolher **Criar meu perfil profissional** mantendo o mesmo ID. Na atualização de dados antigos, moradores que já criavam ou moderavam uma comunidade recebem o perfil de moderador. O sistema mantém os vínculos de participação e reconhece números de celular no campo de contato anterior.
 
 No código, o campo `account.id` identifica a conta. A ficha tem seu próprio `id` para receber indicações e guarda o ID da conta em `ownerId`. O índice de e-mails é reconstruído ao iniciar o servidor usando os arquivos existentes.
@@ -28,4 +28,23 @@ Cada morador pode excluir suas próprias experiências pelo perfil do profission
 
 O cadastro e o login exigem que a página seja aberta pelo servidor; abrir o HTML diretamente não permite entrar. O servidor precisa continuar ligado para os outros dispositivos acessarem o aplicativo. A conexão HTTP local não criptografa senhas em trânsito e o email não é verificado: use apenas em uma rede de teste confiável, sem dados reais, e não exponha o servidor à internet. Para uso público, configure HTTPS, verificação de email e controles de acesso no servidor.
 
-Execute `npm test` para verificar cadastro, sessão, perfis, convites, publicação, compartilhamento e migração.
+## Usar o feed
+
+- **Publicações e stories.** Os três perfis podem publicar texto ou uma foto JPG, PNG ou WebP de até 2 MB. A foto aceita legenda e descrição para leitores de tela. Os stories duram 24 horas. As publicações seguem a ordem da mais recente para a mais antiga, com avisos oficiais fixados no topo até a data escolhida pela moderação.
+- **Pedidos de indicação e serviços.** Ao comentar um pedido, selecione um profissional do catálogo para vincular a ficha e as avaliações da comunidade. O prestador pode publicar uma oferta vinculada à própria ficha. O filtro permite exibir apenas serviços ou ocultá-los do feed.
+- **Achados, doações e trocas.** O autor pode marcar um achado como devolvido, ou uma doação ou troca como reservada ou entregue. Nos eventos, os participantes podem confirmar ou cancelar a presença antes do horário de início.
+- **Atividade.** Em **Preferências**, cada pessoa escolhe se quer receber avisos oficiais, respostas às suas publicações e ofertas de serviço. As notificações ficam no aplicativo.
+- **Moderação.** Participantes podem denunciar uma publicação, um story ou um comentário. Em **Denúncias do feed**, a moderação local consulta o motivo e decide se mantém ou oculta o conteúdo.
+
+## Estrutura do projeto
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `entreagente_mockup.html` | Tela de acesso, navegação, perfil, comunidades e catálogo |
+| `community-feed.js`, `social-dialogs.js`, `feed.css` | Feed, interações, formulários e apresentação em celular e computador |
+| `server.js`, `auth.js`, `communities.js` | Servidor, armazenamento, autenticação e participação nas comunidades |
+| `social-api.js`, `social-model.js` | Rotas do feed e regras para publicação, interação, expiração e moderação |
+| `image-format.js`, `public-profile.js`, `http-json.js` | Validação de imagens, página pública do prestador e leitura das requisições |
+| `server.test.js`, `client.test.js` | Testes de integração, regras de acesso, migração e interface |
+
+Execute `npm test` para verificar cadastro, sessão, perfis, convites, publicações, fotos, interações, notificações, moderação, expiração e migração dos dados anteriores.

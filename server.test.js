@@ -356,3 +356,133 @@ test('migração reconhece a moderação anterior e preserva o login e o contato
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+const testPhoto = { type: 'image/png', data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9N9QAAAABJRU5ErkJggg==' };
+async function socialFixture(t) {
+  const api = await setupProfiles(t);
+  const mod = await api.register('moderator', 'Marina'), resident = await api.register('resident', 'Bruno');
+  const pro = await api.register('professional', 'Paulo'), outside = await api.register('moderator', 'Clara');
+  const group = await (await api.json('/api/communities', 'POST', { name:'Jardins' }, mod.cookie)).json();
+  await api.join(mod, resident, group.id); await api.join(mod, pro, group.id);
+  const prefix = '/api/communities/' + group.id;
+  const call = (user, route, method='GET', body) => api.json(route, method, body, user?.cookie);
+  const create = (user, kind, text, extra={}) => call(user, prefix+'/posts','POST',{ requestId:require('node:crypto').randomUUID(), kind, text, ...extra });
+  const posts = async user => (await (await call(user,prefix+'/posts')).json()).posts;
+  return { ...api, mod, resident, pro, outside, group, prefix, call, create, posts };
+}
+
+test('foto e oferta de serviço usam a ficha do autor e o acesso da comunidade', async t => {
+  const { pro,resident,outside,prefix,create,call }=await socialFixture(t);
+  const requestId='oferta-com-foto';
+  const first=await create(pro,'service','Pintura para apartamentos',{photo:testPhoto,alt:'Parede pintada',requestId});
+  assert.equal(first.status,201);
+  const post=await first.json();
+  assert.equal(post.professional.id,pro.me.professionalId);
+  assert.equal(post.alt,'Parede pintada');
+  const retry=await create(pro,'service',post.text,{photo:testPhoto,alt:post.alt,requestId});
+  assert.equal(retry.status,200);assert.equal((await retry.json()).id,post.id);
+  assert.equal((await create(pro,'service','Outra oferta',{photo:testPhoto,requestId})).status,409);
+  assert.equal((await create(resident,'service','Oferta')).status,403);
+  const media=await call(resident,post.photoUrl);
+  assert.equal(media.headers.get('content-type'),'image/png');
+  assert.deepEqual(Buffer.from(await media.arrayBuffer()),Buffer.from(testPhoto.data,'base64'));
+  assert.equal((await call(outside,post.photoUrl)).status,403);
+  assert.equal((await call(null,post.photoUrl)).status,401);
+  assert.equal((await call(pro,prefix+'/posts','POST',{ requestId:'foto-ruim',photo:{type:'image/png',data:'AAAA'} })).status,400);
+});
+
+test('curtidas, comentários e indicações são persistentes, idempotentes e vinculados ao catálogo', async t => {
+  const { mod,resident,pro,create,call,prefix }=await socialFixture(t);
+  const p=await (await create(resident,'request','Alguém indica um pintor?')).json(), url=prefix+'/posts/'+p.id;
+  for(let i=0;i<2;i++) { const liked=await (await call(pro,url+'/like','PUT',{active:true})).json();assert.equal(liked.liked,true);assert.equal(liked.likeCount,1); }
+  const unliked=await (await call(pro,url+'/like','PUT',{active:false})).json();assert.equal(unliked.likeCount,0);
+  const reply={requestId:'indicacao-catalogo',text:'Recomendo este profissional',professionalId:pro.me.professionalId};
+  for(const code of [201,200]) { const res=await call(mod,url+'/comments','POST',reply);assert.equal(res.status,code);const body=await res.json();assert.equal(body.comments.length,1);assert.equal(body.comments[0].professional.name,pro.me.name); }
+  assert.equal((await call(pro,url+'/comments','POST',{...reply,professionalId:'ausente'})).status,400);
+  const plain=await (await create(pro,'post','Olá')).json();
+  assert.equal((await call(mod,prefix+'/posts/'+plain.id+'/comments','POST',reply)).status,400);
+  const activity=await (await call(resident,'/api/feed-activity')).json();assert.equal(activity.items.filter(n=>n.postId===p.id&&n.topic==='replies').length,1);
+});
+
+test('aviso oficial exige moderação local, eventos registram e cancelam presença, situações pertencem ao autor', async t => {
+  const { mod,resident,pro,outside,join,group,prefix,call,create,posts }=await socialFixture(t);
+  await join(mod,outside,group.id);
+  const date=new Date(Date.now()+3600_000).toISOString();
+  for (const u of [resident,outside]) assert.equal((await create(u,'notice','Aviso',{expiresAt:date})).status,403);
+  assert.equal((await create(mod,'notice','Antigo',{expiresAt:'2000-01-01T00:00:00Z'})).status,400);
+  const notice=await (await create(mod,'notice','Manutenção',{expiresAt:date})).json();
+  const event=await (await create(resident,'event','Feira de domingo',{startsAt:date,place:'Salão'})).json();
+  const sequence=await posts(resident);assert.equal(sequence[0].id,notice.id);assert.equal(sequence[0].pinned,true);assert.equal(event.place,'Salão');
+  for(const active of [true,true,false]) {
+    const p=await (await call(pro,prefix+'/posts/'+event.id+'/rsvp','PUT',{active})).json();
+    assert.equal(p.attending,active);assert.equal(p.attendeeCount,Number(active));
+  }
+  for(const [kind,value] of [['found','returned'],['trade','reserved'],['donation','delivered']]) {
+    const p=await (await create(resident,kind,'Um item')).json(), status=prefix+'/posts/'+p.id+'/status';
+    assert.equal(p.status,'open');
+    assert.equal((await call(mod,status,'PUT',{status:value})).status,403);
+    assert.equal((await call(resident,status,'PUT',{status:'inexistente'})).status,400);
+    assert.equal((await (await call(resident,status,'PUT',{status:value})).json()).status,value);
+  }
+});
+
+test('notificações seguem preferências, leitura e participação atual', async t=>{
+  const { mod,resident,pro,create,call,change,group }=await socialFixture(t);
+  const settings={notices:true,replies:true,services:true};
+  assert.equal((await call(resident,'/api/feed-preferences','PUT',settings)).status,200);
+  const service=await (await create(pro,'service','Horários disponíveis')).json();
+  await create(mod,'notice','Aviso da tarde',{expiresAt:new Date(Date.now()+86400000).toISOString()});
+  const list=async u=>await (await call(u,'/api/feed-activity')).json();
+  const mine=await list(resident);assert.deepEqual(mine.items.map(n=>n.topic),['notices','services']);
+  assert.equal((await list(mod)).items.some(n=>n.postId===service.id),false);
+  const read=await (await call(resident,'/api/feed-activity/read','POST',{id:mine.items[0].id})).json();
+  assert.deepEqual(read.items.map(n=>n.read),[true,false]);
+  await call(resident,'/api/feed-preferences','PUT',{...settings,notices:false});
+  assert.deepEqual((await list(resident)).items.map(n=>n.topic),['services']);
+  await change(mod,data=>{const c=data.communities.find(c=>c.id===group.id);c.members=c.members.filter(id=>id!==resident.me.id);});
+  assert.deepEqual((await list(resident)).items,[]);
+});
+
+test('moderação analisa denúncias de comentário e post e protege a foto de conteúdo oculto',async t=>{
+  const { mod,resident,pro,outside,create,call,prefix }=await socialFixture(t);
+  const p=await (await create(pro,'post','Foto do jardim',{photo:testPhoto})).json(),route=prefix+'/posts/'+p.id;
+  const reply=await (await call(resident,route+'/comments','POST',{requestId:'resposta-moderada',text:'Comentário de teste'})).json();
+  const commentId=reply.comments[0].id;
+  assert.equal((await call(pro,route+'/report','POST',{commentId,reason:'Revisar comentário'})).status,201);
+  assert.equal((await call(resident,prefix+'/reports')).status,403);
+  assert.equal((await call(outside,prefix+'/reports')).status,403);
+  const queue=async()=> (await (await call(mod,prefix+'/reports')).json()).reports;
+  let [r]=await queue();assert.equal(r.commentId,commentId);
+  await call(mod,prefix+'/reports/'+r.id,'POST',{decision:'hide'});
+  assert.equal((await (await call(mod,route)).json()).comments.length,0);
+  assert.equal((await call(resident,route+'/report','POST',{reason:'Revisar foto'})).status,201);
+  assert.equal((await call(resident,route+'/report','POST',{reason:'Repetida'})).status,200);
+  [r]=await queue();await call(mod,prefix+'/reports/'+r.id,'POST',{decision:'dismiss'});
+  assert.equal((await call(resident,route)).status,200);
+  await call(resident,route+'/report','POST',{reason:'Novo motivo'});
+  [r]=await queue();await call(mod,prefix+'/reports/'+r.id,'POST',{decision:'hide'});
+  assert.deepEqual(await queue(),[]);
+  assert.equal((await call(pro,route)).status,404);
+  assert.equal((await call(mod,p.photoUrl)).status,404);
+});
+
+test('story vence em exatamente 24 horas, aviso perde destaque e o post legado continua no feed', () => {
+  const { createPost,readFeed,day }=require('./social-model');
+  const { createSocial }=require('./social-api');
+  const now=Date.parse('2026-12-01T12:00:00Z'), user={id:'u',name:'Ana',role:'moderator'},group={id:'c',creatorId:'u',members:['u']};
+  const state={users:[user],communities:[group],professionals:[],posts:[],feedPreferences:{},feedNotifications:[],feedReports:[]};
+  const story=createPost(state,group,user,{kind:'story',text:'Hoje!',requestId:'story-ontem'},now).post;
+  const notice=createPost(state,group,user,{kind:'notice',text:'Manutenção',expiresAt:new Date(now+1000).toISOString(),requestId:'aviso-antigo'},now).post;
+  state.posts=[story,notice,{id:'legado',communityId:'c',authorId:'u',text:'Primeiro mural',createdAt:new Date(now+500).toISOString()}];
+  assert.equal(readFeed(state,group,'u',now+999).posts[0].id,notice.id);
+  assert.equal(readFeed(state,group,'u',now+1000).posts[0].kind,'post');
+  assert.equal(readFeed(state,group,'u',now+day-1).stories.length,1);
+  assert.equal(readFeed(state,group,'u',now+day).stories.length,0);
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'entreagente-expira-'));
+  try {
+    fs.mkdirSync(path.join(dir,'feed'));story.photoType='image/png';
+    const file=path.join(dir,'feed',story.id+'.png');fs.writeFileSync(file,Buffer.from(testPhoto.data,'base64'));
+    createSocial({state,updateState:fields=>Object.assign(state,fields),imageDir:dir}).prune(now+day);
+    assert.equal(fs.existsSync(file),false);assert.deepEqual(state.posts.map(p=>p.id),[notice.id,'legado']);
+  } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});
