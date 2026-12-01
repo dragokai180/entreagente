@@ -6,6 +6,8 @@ const { createAuth } = require('./auth');
 const { readJson } = require('./http-json');
 const { addCommunity, changes, communityForMember, fail, manages, reconcileGroups, stateFor } = require('./communities');
 const { publicProfile } = require('./public-profile');
+const { types: imageTypes, validImage } = require('./image-format');
+const { createSocial } = require('./social-api');
 
 const host = process.env.HOST || '0.0.0.0';
 const port = Number(process.env.PORT || 3000);
@@ -14,7 +16,7 @@ const file = process.env.DATA_FILE ? path.resolve(process.env.DATA_FILE) : path.
 const authFile = path.join(path.dirname(file), 'entreagente-auth.json');
 const imageDir = path.join(path.dirname(file), 'entreagente-images');
 const page = path.join(root, 'entreagente_mockup.html');
-const empty = () => ({ users: [], communities: [], invitations: [], professionals: [], recommendations: [], posts: [], savedByUser: {} });
+const empty = () => ({ users: [], communities: [], invitations: [], professionals: [], recommendations: [], posts: [], feedReports: [], feedNotifications: [], feedPreferences: {}, savedByUser: {} });
 let state;
 try { state = { ...empty(), ...JSON.parse(fs.readFileSync(file, 'utf8')) }; }
 catch (error) {
@@ -68,28 +70,28 @@ function sync(base, next, account) {
   updateState({ ...updated, recommendations, savedByUser: { ...state.savedByUser, [id]: saved } });
   cleanupImages(previous);
 }
-const imageTypes = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const imageName = name => /^[0-9a-f-]{36}\.(?:jpg|png|webp)$/.test(name);
-function validImage(buffer, type) {
-  if (type === 'image/png') return buffer.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
-  if (type === 'image/jpeg') return buffer.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'));
-  if (type === 'image/webp') return buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
-  return false;
-}
 function send(res, status, data, options = {}, type = 'application/json; charset=utf-8') {
   const contentType = typeof options === 'string' ? options : type;
   const headers = typeof options === 'string' ? {} : options;
   res.writeHead(status, { 'Content-Type': contentType, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
   res.end(contentType.startsWith('application/json') ? JSON.stringify(data) : data);
 }
-const auth = createAuth({ file: authFile, state, persistState, cleanupImages });
+const social = createSocial({ state, updateState, imageDir });
+social.prune();
+const expiryTimer = setInterval(() => {
+  try { social.prune(); } catch (error) { console.error('Falha ao limpar stories vencidos', error.message); }
+}, 60_000);
+expiryTimer.unref();
+const auth = createAuth({ file: authFile, state, persistState, cleanupImages, discardFeedPhotos: social.discardPhotos });
+const assets = new Map([['/community-feed.js', 'text/javascript'], ['/social-dialogs.js', 'text/javascript'], ['/feed.css', 'text/css']]);
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/entreagente_mockup.html')) {
     return send(res, 200, fs.readFileSync(page), 'text/html; charset=utf-8');
   }
-  if (req.method === 'GET' && url.pathname === '/community-feed.js') {
-    return send(res, 200, fs.readFileSync(path.join(root, 'community-feed.js')), 'text/javascript; charset=utf-8');
+  if (req.method === 'GET' && assets.has(url.pathname)) {
+    return send(res, 200, fs.readFileSync(path.join(root, url.pathname.slice(1))), assets.get(url.pathname) + '; charset=utf-8');
   }
   if (req.method === 'GET' && url.pathname.startsWith('/p/')) {
     const id = url.pathname.slice(3);
@@ -134,8 +136,8 @@ http.createServer(async (req, res) => {
     });
     return;
   }
-  const postsRoute = /^\/api\/communities\/([A-Za-z0-9_-]+)\/posts$/.exec(url.pathname);
   try {
+    if (await social.handle(req, res, url, auth, send)) return;
     if (req.method === 'POST' && url.pathname === '/api/communities') {
       const body = await readJson(req);
       const actor = auth.current(req)?.account;
@@ -144,28 +146,6 @@ http.createServer(async (req, res) => {
       const community = addCommunity(communities, actor, body.name);
       updateState({ communities });
       return send(res, 201, community);
-    }
-    if (postsRoute && ['GET', 'POST'].includes(req.method)) {
-      const body = req.method === 'POST' ? await readJson(req) : null;
-      const actor = auth.current(req)?.account;
-      if (!actor) fail(401, 'Entre na sua conta.');
-      const group = communityForMember(state.communities, postsRoute[1], actor.id);
-      const present = post => {
-        const author = state.users.find(item => item.id === post.authorId);
-        return { id: post.id, text: post.text, createdAt: post.createdAt, authorName: author?.name || 'Participante', authorRole: author?.role };
-      };
-      if (!body) return send(res, 200, { posts: state.posts.filter(post => post.communityId === group.id).map(present) });
-      const text = typeof body.text === 'string' ? body.text.trim() : '';
-      if (!text || text.length > 1000) fail(400, 'Escreva uma publicação de até 1.000 caracteres.');
-      if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId)) fail(400, 'Identificador de publicação inválido.');
-      const existing = state.posts.find(post => post.requestId === body.requestId && post.communityId === group.id && post.authorId === actor.id);
-      if (existing) {
-        if (existing.text !== text) fail(409, 'Este envio já foi usado para outra publicação.');
-        return send(res, 200, present(existing));
-      }
-      const post = { id: randomUUID(), communityId: group.id, authorId: actor.id, requestId: body.requestId, text, createdAt: new Date().toISOString() };
-      updateState({ posts: [post, ...state.posts] });
-      return send(res, 201, present(post));
     }
     if (req.method === 'POST' && url.pathname === '/api/sync') {
       const payload = await readJson(req, 1_000_000);
