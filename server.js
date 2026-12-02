@@ -5,6 +5,7 @@ const { randomUUID } = require('node:crypto');
 const { createAuth } = require('./auth');
 const { readJson } = require('./http-json');
 const { addCommunity, changes, communityForMember, fail, manages, reconcileGroups, stateFor } = require('./communities');
+const { createRecommendation } = require('./community-referrals');
 const { publicProfile } = require('./public-profile');
 const { types: imageTypes, validImage } = require('./image-format');
 const { createSocial } = require('./social-api');
@@ -61,6 +62,9 @@ function sync(base, next, account) {
     const community = communityForMember(updated.communities, (stored || after).communityId, account.id);
     if (after) {
       if (after.authorId !== account.id || (stored && (stored.authorId !== account.id || stored.communityId !== after.communityId))) fail(403, 'A experiência pertence ao autor.');
+      if ((after.localProfessionalId || stored?.localProfessionalId) && JSON.stringify(stored) !== JSON.stringify(after)) {
+        fail(409, 'Envie a indicação pelo formulário da comunidade.');
+      }
     } else if (stored.authorId !== account.id && !manages(community, account.id)) fail(403, 'Você não pode remover esta experiência.');
   }
   const previous = state.recommendations;
@@ -146,6 +150,15 @@ http.createServer(async (req, res) => {
       const community = addCommunity(communities, actor, body.name);
       updateState({ communities });
       return send(res, 201, community);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/recommendations') {
+      const body = await readJson(req);
+      const actor = auth.current(req)?.account;
+      if (!actor) fail(401, 'Entre na sua conta.');
+      const { row, created } = createRecommendation(state, actor, body,
+        id => imageName(id) && fs.existsSync(path.join(imageDir, id)));
+      if (created) updateState({ recommendations: [row, ...state.recommendations] });
+      return send(res, created ? 201 : 200, row);
     }
     if (req.method === 'POST' && url.pathname === '/api/sync') {
       const payload = await readJson(req, 1_000_000);

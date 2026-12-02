@@ -302,6 +302,53 @@ test('feed respeita participação e recebe publicações dos três perfis em or
   assert.deepEqual(remaining.map(p => p.authorRole), ['professional', 'moderator']);
 });
 
+test('morador indica alguém sem conta, reutiliza a indicação e escolhe um perfil cadastrado', async t => {
+  const { json, register, join, change, state } = await setupProfiles(t);
+  const manager = await register('moderator', 'Lia'), resident = await register('resident', 'Bia');
+  const outsider = await register('moderator', 'Nina'), professional = await register('professional', 'Rui');
+  const group = await (await json('/api/communities', 'POST', { name: 'Jardins' }, manager.cookie)).json();
+  const other = await (await json('/api/communities', 'POST', { name: 'Alameda' }, outsider.cookie)).json();
+  await join(manager, resident, group.id);
+  const manual = { id: 'experiencia-001', communityId: group.id, localProfessionalId: 'local-eletricista-001',
+    name: 'Luz do Bairro', category: 'Elétrica', referralPhone: '(21) 98888-0001', referralEmail: 'contato@example.test',
+    service: 'Troca de disjuntor', description: 'Chegou no horário e resolveu o problema.', rating: 5, indication: true, recommend: true };
+  const publish = (user, payload) => json('/api/recommendations', 'POST', payload, user?.cookie);
+  assert.equal((await publish(null, manual)).status, 401);
+  assert.equal((await publish(outsider, manual)).status, 403);
+  for (const invalid of [{ name: ' ' }, { category: '' }, { description: 'Curto' }, { referralEmail: 'incompleto' },
+    { referralPhone: '123' }, { rating: 6 }]) {
+    assert.equal((await publish(resident, { ...manual, ...invalid })).status, 400);
+  }
+  const created = await publish(resident, manual);
+  assert.equal(created.status, 201);
+  const row = await created.json();
+  assert.equal(row.authorId, resident.me.id);
+  assert.equal(row.professionalId, null);
+  assert.equal(row.referralPhone, '21988880001');
+  assert.equal((await publish(resident, manual)).status, 200);
+  const fromManager = await state(manager);
+  assert.equal(fromManager.recommendations.length, 1);
+  assert.equal(fromManager.professionals.some(person => person.name === row.name), false);
+  assert.equal(fromManager.users.some(person => person.name === row.name), false);
+  assert.equal((await state(outsider)).recommendations.length, 0);
+  const second = { ...manual, id: 'experiencia-002', sourceReviewId: row.id, name: 'Rótulo ignorado' };
+  assert.equal((await publish(outsider, { ...second, communityId: other.id })).status, 404);
+  const follow = await (await publish(manager, second)).json();
+  assert.equal(follow.localProfessionalId, row.localProfessionalId);
+  assert.equal(follow.name, row.name); assert.equal(follow.referralEmail, row.referralEmail);
+  const sameName = await (await publish(resident, { ...manual, id: 'experiencia-003', localProfessionalId: 'local-eletricista-002',
+    referralEmail: '', referralPhone: '' })).json();
+  assert.notEqual(sameName.localProfessionalId, row.localProfessionalId);
+  const registered = await (await publish(resident, { ...manual, id: 'experiencia-004', professionalId: professional.me.professionalId })).json();
+  assert.equal(registered.professionalId, professional.me.professionalId);
+  assert.equal(registered.name, professional.me.name); assert.equal(registered.localProfessionalId, undefined);
+  assert.equal((await change(resident, snapshot => {
+    snapshot.recommendations = snapshot.recommendations.filter(r => r.id !== row.id);
+  })).status, 200);
+  const retained = (await state(manager)).recommendations.find(r => r.id === follow.id);
+  assert.equal(retained.localProfessionalId, row.localProfessionalId);
+});
+
 test('link público usa a ficha profissional e exibe somente os dados de apresentação', async t => {
   const { url, json, register, password } = await setupProfiles(t);
   const pro = await register('professional', 'Paulo');

@@ -238,4 +238,4 @@ function createAuth({ file, state, persistState, cleanupImages, discardFeedPhoto
   return { current, handle, view };
 }
 
-module.exports = { createAuth };
+module.exports = { createAuth, categories, cleanPhone };

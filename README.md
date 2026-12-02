@@ -22,7 +22,7 @@ Os dados compartilhados ficam em `entreagente-data.json`. Contas e sessões fica
 
 No código, o campo `account.id` identifica a conta. A ficha tem seu próprio `id` para receber indicações e guarda o ID da conta em `ownerId`. O índice de e-mails é reconstruído ao iniciar o servidor usando os arquivos existentes.
 
-Os profissionais cadastrados aparecem para indicação em qualquer comunidade. Ao indicar, o morador escolhe um profissional e registra sua experiência. Imagens JPG, PNG ou WebP de até 2 MB ficam em entreagente-images/ no servidor. Esses arquivos são ignorados pelo Git.
+Em **Profissionais → Indicar profissional**, o morador informa o nome, a categoria e a experiência com alguém de fora do aplicativo. E-mail e celular profissionais são opcionais. A indicação fica no condomínio selecionado e não cria uma conta de acesso. Para recomendar alguém que já tem perfil ou já foi indicado nessa comunidade, use **Escolher profissional já cadastrado ou indicado**. Imagens JPG, PNG ou WebP de até 2 MB ficam em entreagente-images/ no servidor. Esses arquivos são ignorados pelo Git.
 
 Cada morador pode excluir suas próprias experiências pelo perfil do profissional. Convites aparecem nas notificações da conta com o email informado. A página consulta novidades a cada três segundos. Os registros locais da versão anterior são descartados ao abrir a página atualizada.
 
