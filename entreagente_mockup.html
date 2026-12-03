@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+<script src="/environment.js"></script><link rel="stylesheet" href="/environment.css">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#142f69"><meta name="color-scheme" content="light">
 <title>entreagente · Guia de vizinhança</title>
 <style>
@@ -201,6 +202,7 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 <symbol id="i-tool" viewBox="0 0 24 24"><path d="M21 7a6 6 0 0 1-8 6L5 21l-3-3 8-8a6 6 0 0 1 7-8l-4 4 4 4 4-3Z"/></symbol>
 <symbol id="i-air" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h5a3 3 0 1 1-3 3"/></symbol>
 </defs></svg>
+<nav id="environment-bar" aria-label="Ambiente"><a href="/ambientes">Ambientes</a><span id="environment-name">Meu condomínio</span><button type="button" id="demo-change" hidden>Trocar perfil</button></nav>
 <header class="topbar"><div class="brand"><span class="brand-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="13" fill="#214bb0"/><path d="M9 21 24 10l15 11v13H26l-8 6v-6H9Z" fill="#fff"/><rect x="19" y="21" width="10" height="9" rx="2" fill="#ffda58"/></svg></span><span>entre<span class="brand-light">agente</span></span></div><div id="account-actions" class="top-actions hidden"><button type="button" id="desk-access" class="text-button hidden">Portaria</button><button type="button" class="icon-button" data-dest="activity" title="Notificações" aria-label="Notificações"><span data-icon="bell"></span><span id="activity-count" class="social-count hidden"></span></button><button type="button" class="icon-button" data-dest="hub" title="Meu perfil" aria-label="Meu perfil"><span data-icon="person"></span></button><button id="user-name" class="user-name" type="button" title="Editar minha conta"></button><button id="notifications-button" class="icon-button" aria-label="Ver convites" title="Convites">✉<span id="invite-badge" class="badge hidden"></span></button><button id="logout-button" class="text-button">Sair</button></div></header>
 <div id="auth-screen" class="auth-wrap"><section class="panel"><p class="eyebrow">A rede do seu condomínio</p><h1>Entre na sua rede de vizinhos.</h1><p class="muted">Entre para acompanhar o condomínio, conversar com vizinhos e encontrar serviços.</p><div class="auth-tabs" role="tablist" aria-label="Acesso à conta"><button id="auth-register-tab" type="button" role="tab" aria-selected="true" aria-controls="signup-form">Cadastro</button><button id="auth-login-tab" type="button" role="tab" aria-selected="false" aria-controls="login-form">Login</button></div><form id="signup-form"><div class="field"><label for="signup-name">Nome</label><input id="signup-name" name="name" autocomplete="name" required minlength="2" maxlength="80"></div><div class="field"><label for="signup-email">E-mail</label><input id="signup-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field"><label for="signup-phone">Celular com DDD</label><input id="signup-phone" name="phone" type="tel" autocomplete="tel" placeholder="(21) 99999-9999" maxlength="25" required></div><div class="field"><label for="signup-password">Senha</label><input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><small>Use pelo menos 8 caracteres.</small></div>
 <div class="field">
@@ -243,6 +245,7 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
       <button type="button" data-official="event" hidden><span data-icon="calendar"></span>Criar evento oficial</button>
       <button type="button" id="direct-members"><span data-icon="people"></span>Participantes</button>
       <button type="button" id="direct-invite"><span data-icon="mail"></span>Convidar participante</button>
+      <button type="button" id="direct-sample" class="hidden"><span data-icon="plus"></span>Preencher com exemplos</button>
       <button type="button" id="direct-reports"><span data-icon="flag"></span>Denúncias do feed</button>
       <button type="button" id="direct-inbox"><span data-icon="mail"></span>Meus convites</button>
       <button type="button" id="direct-create"><span data-icon="plus"></span>Criar comunidade</button>
@@ -291,7 +294,7 @@ const $=selector=>document.querySelector(selector);
 const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2);
-const preferenceKey='entreagente-preferences-v5',blank=()=>({users:[],communities:[],invitations:[],professionals:[],recommendations:[],savedByUser:{},currentUserId:null,selectedByUser:{}});
+const preferenceKey='entreagente-preferences-v5'+environmentPrefix,blank=()=>({users:[],communities:[],invitations:[],professionals:[],recommendations:[],savedByUser:{},currentUserId:null,selectedByUser:{}});
 try{for(const key of ['entreagente-mockup-v2','entreagente-mockup-v3','entreagente-server-imported-v1','entreagente-server-imported-v2','entreagente-preferences-v4'])localStorage.removeItem(key)}catch{}
 let data=blank(),account=null;
 try{data.selectedByUser=JSON.parse(localStorage.getItem(preferenceKey))||{}}catch{}
@@ -346,11 +349,11 @@ async function flushSync(){
   try{
     while(JSON.stringify(shared())!==JSON.stringify(serverBase)){
       const next=sharedCopy(shared()),base=sharedCopy(serverBase);
-      const response=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base,next})});
+      const response=await environmentFetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base,next})});
       if(version!==sessionVersion)return;
       if(response.status===401){endSession();return}
       if(response.status >= 400 && response.status < 500){
-        const error=await response.json(), fresh=await fetch('/api/state',{cache:'no-store'});
+        const error=await response.json(), fresh=await environmentFetch('/api/state',{cache:'no-store'});
         if(fresh.ok){const snapshot=await fresh.json();if(version!==sessionVersion)return;serverBase=snapshot;applyShared(snapshot)}
         toast(error.error || 'Não foi possível atualizar a comunidade.');return;
       }
@@ -369,14 +372,14 @@ async function pollServer(){
   if(JSON.stringify(shared()) !== JSON.stringify(serverBase)){ void flushSync(); return; }
   const version = sessionVersion, before = JSON.stringify(shared());
   try {
-    const me = await fetch('/api/me', {cache:'no-store'});
+    const me = await environmentFetch('/api/me', {cache:'no-store'});
     if(version !== sessionVersion) return;
     if(me.status === 401){ endSession(); return; }
     if(!me.ok) return;
     const current = await me.json();
     if(version !== sessionVersion) return;
     if(current.id !== data.currentUserId){ endSession(); await initServer(); return; }
-    const response = await fetch('/api/state', {cache:'no-store'});
+    const response = await environmentFetch('/api/state', {cache:'no-store'});
     if(version !== sessionVersion) return;
     if(response.status === 401){ endSession(); return; }
     if(!response.ok) return;
@@ -394,12 +397,12 @@ async function pollServer(){
 async function initServer(){
   const version = ++sessionVersion;
   try {
-    const me = await fetch('/api/me',{cache:'no-store'});
+    const me = await environmentFetch('/api/me',{cache:'no-store'});
     if(version !== sessionVersion) return false;
     if(me.status === 401){ endSession(); return false; }
     if(!me.ok) throw new Error('Servidor indisponível');
     const current = await me.json();
-    const response = await fetch('/api/state',{cache:'no-store'});
+    const response = await environmentFetch('/api/state',{cache:'no-store'});
     if(!response.ok) throw new Error('Servidor indisponível');
     const remote = await response.json();
     if(version !== sessionVersion) return false;
@@ -484,7 +487,7 @@ function renderRecommendations(community){
 function renderCatalog() {
   const community = selected();
   if (!community) return;
-  const registered = data.professionals.map(person => ({
+  const registered = data.professionals.filter(person=>!person.sampleCommunityId || person.sampleCommunityId===selected()?.id).map(person => ({
     id: person.id, name: person.name, category: person.category, detail: person.about, label: 'Perfil cadastrado'
   }));
   const local = groups(community.id).filter(group => !group.professionalId).map(group => ({
@@ -514,7 +517,7 @@ function profileBody(group){
   const score=average(group),count=recommenders(group);
   const services=[...new Set(group.rows.map(x=>x.service))].slice(0,3).map(x=>'<span class="tag">'+safe(x)+'</span>').join('');
   const reviews=group.rows.map(row=>{
-    const image=typeof row.imageId==='string'&&/^[0-9a-f-]{36}\.(?:jpg|png|webp)$/.test(row.imageId)?'<img class="experience-image" src="/api/images/'+safe(row.imageId)+'" alt="Imagem enviada na experiência com '+safe(group.name)+'" loading="lazy">':'';
+    const image=typeof row.imageId==='string'&&/^[0-9a-f-]{36}\.(?:jpg|png|webp)$/.test(row.imageId)?'<img class="experience-image" src="'+environmentPrefix+'/api/images/'+safe(row.imageId)+'" alt="Imagem enviada na experiência com '+safe(group.name)+'" loading="lazy">':'';
     const own=row.authorId&&row.authorId===data.currentUserId?'<button class="text-button danger-link" data-delete-experience="'+safe(row.id)+'">Excluir minha experiência</button>':'';
     return '<article class="review"><strong>'+safe(row.author)+'</strong><small> · '+safe(row.service)+'</small><p class="rating-line">'+(row.rating?'★ '+safe(row.rating)+'/5':'Sem nota')+'</p><p>'+safe(row.description)+'</p>'+image+(row.recommend!==false?'<small>✓ Recomenda este profissional</small>':'')+own+'</article>';
   }).join('');
@@ -587,7 +590,7 @@ function showCatalogReviewForm(id) {
 function showReportForm(id){const group=groupById(id);if(!group)return;modal('Reportar uma informação','<p class="muted">Simulação do fluxo de moderação. As regras de análise ainda serão definidas.</p><form id="report-form"><div class="field"><label for="report-reason">Motivo *</label><select id="report-reason" required><option value="">Selecione</option><option>Contato incorreto</option><option>Profissional duplicado</option><option>Conteúdo inadequado</option><option>Contestação de avaliação</option><option>Outro</option></select></div><div class="field"><label for="report-description">Detalhes *</label><textarea id="report-description" required minlength="10" maxlength="600"></textarea></div><div class="dialog-actions"><button class="button secondary" type="button" data-profile="'+safe(group.id)+'">Cancelar</button><button class="button primary" type="submit">Registrar na demonstração</button></div></form>')}
 function showAuthTab(which){const registration=which==='register';$('#signup-form').classList.toggle('hidden',!registration);$('#login-form').classList.toggle('hidden',registration);$('#auth-register-tab').setAttribute('aria-selected',String(registration));$('#auth-login-tab').setAttribute('aria-selected',String(!registration));$('#auth-error').classList.add('hidden')}
 function authError(message){$('#auth-error').textContent=message;$('#auth-error').classList.remove('hidden')}
-async function authRequest(url,method,payload){const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Falha ao acessar a conta.');return result}
+async function authRequest(url,method,payload){const response=await environmentFetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Falha ao acessar a conta.');return result}
 $('#auth-register-tab').addEventListener('click',()=>showAuthTab('register'));
 $('#auth-login-tab').addEventListener('click',()=>showAuthTab('login'));
 function updateSignupFields() {
@@ -841,7 +844,7 @@ $('#modal').addEventListener('submit',async e=>{
     try {
       if (image) {
         if (form.uploadedFile !== image) {
-          const response = await fetch('/api/images', {method:'POST', headers:{'Content-Type':image.type}, body:image});
+          const response = await environmentFetch('/api/images', {method:'POST', headers:{'Content-Type':image.type}, body:image});
           const result = await response.json();
           if (!response.ok) throw new Error(result.error || 'Falha ao enviar imagem.');
           form.uploadedFile = image; form.dataset.imageId = result.id;

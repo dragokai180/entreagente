@@ -24,7 +24,7 @@ function localDetails(input) {
 function professionalFor(state, body, community) {
   if (body.professionalId) {
     const profile = state.professionals.find(person => person.id === body.professionalId);
-    if (!profile) fail(404, 'Este perfil profissional está indisponível.');
+    if (!profile || (profile.sampleCommunityId && profile.sampleCommunityId !== community.id)) fail(404, 'Este perfil profissional está indisponível.');
     return { professionalId: profile.id, name: profile.name, category: profile.category, contact: profile.contact || '' };
   }
   if (body.sourceReviewId) {

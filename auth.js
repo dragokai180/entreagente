@@ -3,7 +3,6 @@ const { readJson } = require('./http-json');
 const fs = require('node:fs');
 const { randomBytes, randomUUID, createHash, scryptSync, timingSafeEqual } = require('node:crypto');
 
-const cookieName = 'entreagente_session';
 const sessionAge = 30 * 24 * 60 * 60 * 1000;
 const categories = ['Elétrica', 'Hidráulica', 'Limpeza', 'Pintura', 'Reparos', 'Climatização'];
 
@@ -42,7 +41,9 @@ function indexAccounts(accounts) {
   return { byId, idByEmail };
 }
 
-function createAuth({ file, state, persistState, cleanupImages, discardFeedPhotos }) {
+function createAuth({ file, state, persistState, cleanupImages, discardFeedPhotos, demo=false }) {
+  const cookieName = demo ? 'entreagente_demo_session' : 'entreagente_session';
+  const cookiePath = demo ? '/demo/' : '/';
   let auth;
   try { auth = JSON.parse(fs.readFileSync(file, 'utf8')); }
   catch (error) {
@@ -98,14 +99,14 @@ function createAuth({ file, state, persistState, cleanupImages, discardFeedPhoto
     const expected = Buffer.from(account.passwordHash, 'hex');
     return actual.length === expected.length && timingSafeEqual(actual, expected);
   };
-  const cookie = (req, token, maxAge) => `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${req.socket.encrypted ? '; Secure' : ''}`;
+  const cookie = (req, token, maxAge) => `${cookieName}=${token}; Path=${cookiePath}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${req.socket.encrypted ? '; Secure' : ''}`;
   const view = account => {
     const professional = state.professionals.find(item => item.ownerId === account.id);
     return { id: account.id, name: account.name, email: account.email, phone: account.phone, role: account.role,
       ...(professional ? { professionalId: professional.id, category: professional.category, contact: professional.contact, about: professional.about } : {}) };
   };
   function current(req) {
-    const token = /(?:^|;\s*)entreagente_session=([0-9a-f]+)/.exec(req.headers.cookie || '')?.[1];
+    const token = (req.headers.cookie || '').split(';').map(item=>item.trim()).find(item=>item.startsWith(cookieName+'='))?.slice(cookieName.length+1);
     if (!token) return null;
     const tokenHash = hashToken(token);
     const session = auth.sessions.find(item => item.tokenHash === tokenHash && item.expires > Date.now());
@@ -236,7 +237,21 @@ function createAuth({ file, state, persistState, cleanupImages, discardFeedPhoto
     }
   }
   const accountIdFor = identifier => index.byId.has(identifier) ? identifier : index.idByEmail.get(loginKey(identifier));
-  return { current, handle, view, accountIdFor };
+  function prepareDemoAccounts(people) {
+    if(!demo)throw new Error('Ambiente inválido.');
+    const missing=Object.entries(people).filter(([,p])=>!index.byId.has(p.id)).map(([tag,p])=>{
+      const salt=randomBytes(16).toString('hex');
+      return {id:p.id,name:p.name,role:p.role,email:tag+'@entreagente.example',phone:'',
+        salt,passwordHash:passwordHash(randomBytes(32).toString('hex'),salt)};
+    });
+    if(missing.length)save([...auth.accounts,...missing],auth.sessions);
+  }
+  function enterDemo(req,res,send,id) {
+    const actor=demo && index.byId.get(id);
+    if(!actor)throw Object.assign(new Error('Perfil de demonstração indisponível.'),{status:404});
+    issueSession(req,res,actor,send);
+  }
+  return { current, handle, view, accountIdFor, prepareDemoAccounts, enterDemo };
 }
 
 module.exports = { createAuth, categories, cleanPhone };

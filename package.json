@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "start": "node server.js",
+    "preencher": "node scripts/preencher-condominio.js",
     "test": "node --test server.test.js client.test.js"
   },
   "engines": {

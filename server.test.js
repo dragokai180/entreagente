@@ -721,3 +721,42 @@ test('a fila avança quando a unidade anterior perde o vínculo e os períodos s
   await ok(post(mod,'units',{uid:resident.me.id,unit:'4'}));
   assert.equal((await ok(get(second,'agenda'))).bookings.find(b=>b.id===next.id).status,'approved');
 });
+
+test('script preenche apenas o condomínio escolhido, mantém os dados e funciona por nome e ID',async t=>{
+  const {json,register,url}=await setupProfiles(t);
+  const manager=await register('moderator','Paula'), outsider=await register('moderator','Eva');
+  const group=await (await json('/api/communities','POST',{name:'Casa Nova'},manager.cookie)).json();
+  const other=await (await json('/api/communities','POST',{name:'Outro'},outsider.cookie)).json();
+  const posts='/api/communities/'+group.id+'/posts';
+  await json(posts,'POST',{kind:'post',text:'Publicação já existente',requestId:'anterior-123'},manager.cookie);
+  const endpoint='/api/communities/'+group.id+'/examples';
+  assert.equal((await json(endpoint,'POST',{},outsider.cookie)).status,403);
+  const runCli=(args)=>require('node:util').promisify(require('node:child_process').execFile)(process.execPath,
+    ['scripts/preencher-condominio.js','--servidor',url,'--email',manager.me.email,...args],{cwd:__dirname,env:{...process.env,ENTREAGENTE_SENHA:'Senha-local-123'}});
+  assert.match((await runCli(['--condominio','Casa Nova'])).stdout,/adicionados/);
+  assert.match((await runCli(['--id',group.id])).stdout,/já havia/);
+  const feed=await (await json(posts,'GET',undefined,manager.cookie)).json();
+  assert.equal(feed.posts.length,7);assert.ok(feed.posts.some(x=>x.text==='Publicação já existente'));assert.ok(feed.posts.every(x=>!x.photoUrl));
+  const state=await (await json('/api/state','GET',undefined,outsider.cookie)).json();
+  assert.equal(state.recommendations.length,0);assert.ok(!state.users.some(p=>p.sampleCommunityId));assert.equal(state.professionals.length,0);
+  const otherFeed=await (await json('/api/communities/'+other.id+'/posts','GET',undefined,outsider.cookie)).json();assert.equal(otherFeed.posts.length,0);
+});
+
+test('demonstração e cadastro normal têm sessões, conteúdo e dados independentes',async t=>{
+  const {json,url,register}=await setupProfiles(t);const real=await register('resident','Julia');
+  assert.equal((await json('/demo/api/me','GET',undefined,real.cookie)).status,401);
+  assert.equal((await json('/api/demo-session','POST',{profile:'sindica'})).status,401);
+  const result=await json('/demo/api/demo-session','POST',{profile:'sindica'});
+  assert.equal(result.status,200);assert.match(result.headers.get('set-cookie'),/Path=\/demo\//);
+  const fake=result.headers.get('set-cookie').split(';')[0];
+  assert.equal((await json('/api/me','GET',undefined,fake)).status,401);
+  const both=real.cookie+'; '+fake;
+  assert.equal((await (await json('/api/me','GET',undefined,both)).json()).name,'Julia');
+  const demo=await (await json('/demo/api/state','GET',undefined,both)).json();
+  assert.equal(demo.communities[0].name,'Residencial Ipê Amarelo');
+  const gid=demo.communities[0].id;
+  const agenda=await (await json('/demo/api/condominiums/'+gid+'/agenda','GET',undefined,both)).json();
+  assert.equal(agenda.bookings.length,3);assert.equal(agenda.meetings.length,2);
+  const clean=await (await json('/api/state','GET',undefined,both)).json();assert.equal(clean.communities.length,0);
+  assert.match(await (await fetch(url+'/ambientes')).text(),/Explorar demonstração/);
+});

@@ -1,4 +1,4 @@
-const { DatabaseSync } = require('node:sqlite');
+const { sqliteExamples } = require('./sample-data');
 const { createHash, randomUUID } = require('node:crypto');
 const { fail, manages, communityForMember } = require('./communities');
 const { readJson } = require('./http-json');
@@ -27,13 +27,14 @@ function date(value) {
 }
 function adminOnly(c) { if (!c.admin) fail(403,'Esta ação pertence à administração do condomínio.'); }
 function residentOnly(c) { if (!c.admin && c.actor.role === 'professional') fail(403,'Esta ação exige um perfil de morador.'); }
-function createCondoStore(path, state) {
+function createCondoStore(path, state, DatabaseSync = require('node:sqlite').DatabaseSync) {
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS condos (gid TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS condo_people (gid TEXT, uid TEXT, PRIMARY KEY(gid,uid), FOREIGN KEY(gid) REFERENCES condos ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS condo_requests (gid TEXT, uid TEXT, token TEXT, digest TEXT NOT NULL, result TEXT NOT NULL,
       PRIMARY KEY(gid,uid,token), FOREIGN KEY(gid,uid) REFERENCES condo_people ON DELETE CASCADE);`);
+  db.exec('CREATE TABLE IF NOT EXISTS sample_batches(gid TEXT PRIMARY KEY REFERENCES condos ON DELETE CASCADE)');
   for (const module of modules) db.exec(module.schema);
   let signature;
   function syncPeople(snapshot) {
@@ -99,6 +100,6 @@ function createCondoStore(path, state) {
     const result = req.method === 'POST' ? atomic(db,perform) : perform();
     send(res,200,result); return true;
   }
-  return {handle,syncPeople};
+  return {handle,syncPeople,close:()=>db.close(),populate:(pack,presenter,demo)=>atomic(db,()=>sqliteExamples(db,pack,presenter,demo))};
 }
 module.exports = {createCondoStore};

@@ -1,0 +1,8 @@
+#environment-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:5px max(16px,calc((100vw - 1060px)/2));background:#edf2ff;color:#183878;font:600 .8rem/1.4 Arial,sans-serif}
+#environment-bar a,#environment-bar button{color:inherit;background:none;border:0;text-decoration:underline;padding:3px}
+.demo-mode #environment-bar{background:#fff2bf;color:#544016}
+.demo-mode #auth-screen .panel>:not(#demo-profiles){display:none}
+.demo-roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.demo-roles button{padding:12px;text-align:left;border:1px solid #c8d4e9;border-radius:10px;background:#f4f7ff;color:#172e60}
+.demo-roles button:hover{border-color:#214bb0}.demo-roles span,.demo-roles strong{display:block}.demo-roles span{font-size:.85rem;margin-top:4px}#demo-error{color:#93313e}
+#environment-bar [hidden]{display:none}

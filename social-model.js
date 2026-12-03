@@ -96,7 +96,7 @@ function addComment(state, post, actor, body, now) {
   const key = requestId(body.requestId);
   const text = trimmed(body.text, 600, false);
   const professionalId = body.professionalId || null;
-  if (professionalId && (post.kind !== 'request' || !profileCard(state, professionalId))) fail(400, 'Selecione uma ficha do catálogo para responder ao pedido.');
+  if (professionalId && (post.kind !== 'request' || !state.professionals.some(p=>p.id===professionalId && (!p.sampleCommunityId || p.sampleCommunityId===post.communityId)))) fail(400, 'Selecione uma ficha do catálogo para responder ao pedido.');
   if (!text && !professionalId) fail(400, 'Escreva um comentário ou indique um profissional.');
   const previous = (post.comments || []).find(c => c.authorId === actor.id && c.requestId === key);
   if (previous) {

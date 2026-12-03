@@ -100,10 +100,10 @@ function stateFor(state, account) {
   const joined = new Set(state.communities.filter(item => item.members.includes(account.id)).map(item => item.id));
   const invited = new Set(invitations.filter(item => item.status === 'pending').map(item => item.communityId));
   return {
-    users: state.users,
+    users: state.users.filter(u=>!u.sampleCommunityId || joined.has(u.sampleCommunityId) || u.id===account.id),
     communities: state.communities.filter(c => joined.has(c.id) || invited.has(c.id)).map(c =>
       joined.has(c.id) ? c : { id: c.id, name: c.name, creatorId: c.creatorId, members: [], moderators: [] }),
-    invitations, professionals: state.professionals,
+    invitations, professionals: state.professionals.filter(p=>!p.sampleCommunityId || joined.has(p.sampleCommunityId)),
     recommendations: state.recommendations.filter(row => joined.has(row.communityId)),
     savedByUser: { [account.id]: state.savedByUser[account.id] || [] }
   };

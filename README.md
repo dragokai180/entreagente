@@ -70,3 +70,20 @@ Em **Agenda → Visitantes da piscina**, o síndico abre períodos e define lota
 ## Portaria
 
 O funcionário cria uma conta e informa ao síndico seu ID ou e-mail. Em **Agenda → Visitantes da piscina → Autorizar portaria**, a administração concede acesso à conferência daquele condomínio. O botão **Portaria** no topo permite escolher o condomínio, consultar um código e confirmar a entrada. O funcionário pode receber essa permissão sem participar da comunidade. A administração pode revogá-la na tela da piscina.
+
+## Começar vazio ou explorar um condomínio preenchido
+
+Abra **Ambientes**. **Meu condomínio** permite criar sua conta e cadastrar tudo do zero. Dados já salvos continuam disponíveis. **Explorar demonstração** abre o Residencial Ipê Amarelo com quatro perfis de teste. A demonstração tem seu próprio banco, arquivos e sessão. No servidor compartilhado, quem entra na demonstração tem acesso aos mesmos dados fictícios.
+
+## Script para preencher qualquer condomínio
+
+Com o servidor em execução, abra outro terminal na pasta do projeto. Use uma conta que administra o condomínio desejado.
+
+```powershell
+npm.cmd run preencher -- --listar
+npm.cmd run preencher -- --condominio "Jardim das Flores"
+```
+
+O script pede e-mail ou ID de acesso e senha. Para nomes repetidos, use `--id UUID`. Para outro servidor, acrescente `--servidor https://seu-endereco`. Em um terminal automatizado, use `--email` e a variável de ambiente `ENTREAGENTE_SENHA`. Também é possível executar diretamente `node scripts/preencher-condominio.js`.
+
+O preenchimento acrescenta publicações e comentários, indicações, grupos de atividades, conversas, reservas e um registro histórico da piscina. Todos os exemplos são de texto. A primeira execução registra a carga pelo ID do condomínio. Repetir o comando preserva tanto os dados anteriores quanto as edições feitas depois. Em um condomínio que você administra, a ação **Preencher com exemplos** no Início executa a mesma operação.

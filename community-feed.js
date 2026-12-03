@@ -15,7 +15,7 @@ const findPost = id => [...socialFeed.posts, ...socialFeed.stories].find(p => p.
 async function socialRequest(url, method='GET', body) {
   const options = { method, cache:'no-store' };
   if (body !== undefined) { options.headers = { 'Content-Type':'application/json' }; options.body = JSON.stringify(body); }
-  const res = await fetch(url, options);
+  const res = await environmentFetch(url, options);
   const result = await res.json();
   if (!res.ok) throw Object.assign(new Error(result.error || 'A operação não foi concluída.'), { status:res.status });
   return result;
@@ -39,6 +39,7 @@ function updateSocialNavigation(group) {
   for (const shortcut of document.querySelectorAll('[data-official]')) shortcut.hidden = !manager;
   $('#direct-members').classList.toggle('hidden', !group);
   $('#direct-invite').classList.toggle('hidden', !manager);
+  $('#direct-sample').classList.toggle('hidden',!manager || !!environmentPrefix);
   $('#direct-reports').classList.toggle('hidden', !manager);
   $('#direct-create').classList.toggle('hidden', account.role !== 'moderator');
   $('#feed-community').textContent = group?.name || 'Você ainda não participa de uma comunidade.';
@@ -65,7 +66,7 @@ function card(post) {
   const id = safe(post.id);
   const tag = post.official ? 'Evento oficial' : post.pinned ? 'Comunicado fixado' : feedKinds[post.kind] || 'Publicação';
   const status = post.status ? ` <span class="post-state">${safe(itemStates[post.status])}</span>` : '';
-  const image = post.photoUrl ? `<img class="post-photo" src="${safe(post.photoUrl)}" alt="${safe(post.alt || 'Foto de ' + post.authorName)}" loading="lazy">` : '';
+  const image = post.photoUrl ? `<img class="post-photo" src="${safe(environmentPrefix+post.photoUrl)}" alt="${safe(post.alt || 'Foto de ' + post.authorName)}" loading="lazy">` : '';
   const provider = post.professional ? actionButton('profile',post.professional.id,'Ver perfil','person') : '';
   const end = post.kind === 'notice' ? `<p class="muted-social">Destaque até ${safe(formatWhen(post.expiresAt))}</p>` : '';
   const when = post.kind === 'event' ? `<p><strong>${safe(formatWhen(post.startsAt))}</strong> · ${safe(post.place)}</p><small>${post.attendeeCount} presença(s) confirmada(s)</small>` : '';
@@ -86,7 +87,7 @@ function renderFeed() {
   const rows = socialFeed.posts.filter(p => filter === 'all' || (filter === 'no-service' ? p.kind !== 'service' : p.kind === filter));
   $('#feed-list').innerHTML = rows.map(card).join('');
   $('#feed-status').textContent = rows.length ? '' : filter === 'all' ? 'Ainda não há publicações. Compartilhe a primeira com seus vizinhos.' : 'Nenhuma publicação neste filtro.';
-  $('#story-list').innerHTML = socialFeed.stories.map(p => `<button type="button" class="story-item" data-story="${safe(p.id)}" aria-label="Ver story de ${safe(p.authorName)}"><span class="story-initial">${p.photoUrl?'<img alt="" src="'+safe(p.photoUrl)+'">':safe(initials(p.authorName))}</span><span class="story-name">${safe(p.authorName)}</span></button>`).join('');
+  $('#story-list').innerHTML = socialFeed.stories.map(p => `<button type="button" class="story-item" data-story="${safe(p.id)}" aria-label="Ver story de ${safe(p.authorName)}"><span class="story-initial">${p.photoUrl?'<img alt="" src="'+safe(environmentPrefix+p.photoUrl)+'">':safe(initials(p.authorName))}</span><span class="story-name">${safe(p.authorName)}</span></button>`).join('');
 }
 function scheduleExpiry() {
   clearTimeout(socialFeed.timer);
@@ -163,7 +164,7 @@ async function toggleParticipation(button, post, action) {
 }
 async function copyProfileLink(id) {
   if (!id) return;
-  const link = new URL('/p/' + encodeURIComponent(id), location.origin).href;
+  const link = new URL(environmentPrefix+'/p/' + encodeURIComponent(id), location.origin).href;
   try { await navigator.clipboard.writeText(link); toast('Link do perfil copiado.'); }
   catch {
     modal('Compartilhar perfil','<div class="field"><label for="share-url">Copie o link do perfil</label><input id="share-url" readonly></div>');
@@ -182,6 +183,18 @@ $('#direct-members').addEventListener('click',showResidents);
 $('#direct-invite').addEventListener('click',()=>$('#invite-button').click());
 $('#direct-inbox').addEventListener('click',showInvitations);
 $('#direct-create').addEventListener('click',()=>$('#create-button').click());
+$('#direct-sample').addEventListener('click',()=>{
+  const group=selected(), who=account?.id;if(!group)return;
+  modal('Preencher '+group.name+' com exemplos','<p>Acrescentar moradores fictícios, publicações, atividades, conversas, reservas e indicações a este condomínio?</p><div class="social-dialog-actions"><button data-close class="button secondary">Cancelar</button><button id="apply-sample" class="button primary">Preencher condomínio</button></div>');
+  $('#apply-sample').onclick=async e=>{
+    const btn=e.currentTarget;btn.disabled=true;
+    try{
+      const result=await socialRequest(routeGroup(group.id,'examples'),'POST',{});
+      if(account?.id!==who||selected()?.id!==group.id)return;
+      closeModal();await pollServer();await loadFeed();toast(result.created?'Exemplos adicionados.':'Este condomínio já recebeu os exemplos.');
+    }catch(error){toast(error.message);}finally{btn.disabled=false;}
+  };
+});
 $('#direct-reports').addEventListener('click',()=>void showReports());
 $('#hub-reports').addEventListener('click',()=>{goSocial();void showReports();});
 $('#feed-switch').addEventListener('change',e=>chooseGroup(e.target.value));

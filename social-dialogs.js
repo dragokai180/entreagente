@@ -55,7 +55,7 @@ function refreshOpenDiscussion() {
 }
 function showComments(post) {
   const rows=threadRows(post);
-  const options=post.kind==='request'?`<div class="field"><label for="comment-provider">Indicar profissional do catálogo (opcional)</label><select id="comment-provider" name="professionalId"><option value="">Selecionar profissional</option>${data.professionals.map(p=>'<option value="'+safe(p.id)+'">'+safe(p.name)+' · '+safe(p.category)+'</option>').join('')}</select></div>`:'';
+  const options=post.kind==='request'?`<div class="field"><label for="comment-provider">Indicar profissional do catálogo (opcional)</label><select id="comment-provider" name="professionalId"><option value="">Selecionar profissional</option>${data.professionals.filter(p=>!p.sampleCommunityId||p.sampleCommunityId===socialFeed.group).map(p=>'<option value="'+safe(p.id)+'">'+safe(p.name)+' · '+safe(p.category)+'</option>').join('')}</select></div>`:'';
   socialDialog('Comentários',`<div class="social-list" id="thread-list">${rows||'<p class="muted-social">Esta publicação ainda não tem comentários.</p>'}</div>
     <form id="social-comment" class="social-form" data-group="${safe(socialFeed.group)}" data-id="${safe(post.id)}"><div class="field"><label for="comment-text">Seu comentário</label><textarea id="comment-text" name="text" rows="2" maxlength="600"></textarea></div>${options}${submitActions('Enviar comentário')}</form>`);
   $('#social-comment').dataset.requestId=uid();
@@ -75,7 +75,7 @@ function showStory(id) {
   const p=stories[i];
   const move=(story,label)=>story?`<button class="button secondary" type="button" data-soc-act="story" data-id="${safe(story.id)}">${label}</button>`:'';
   socialDialog('Story de '+p.authorName,`<div id="story-viewer" data-id="${safe(p.id)}"><p class="muted-social">${safe(roleLabel(p.authorRole))} · Disponível até ${safe(formatWhen(p.expiresAt))}</p>
-    <div class="story-content">${p.photoUrl?'<img class="story-photo" src="'+safe(p.photoUrl)+'" alt="'+safe(p.alt||'Foto de '+p.authorName)+'">':''}${p.text?'<p>'+safe(p.text)+'</p>':''}</div>
+    <div class="story-content">${p.photoUrl?'<img class="story-photo" src="'+safe(environmentPrefix+p.photoUrl)+'" alt="'+safe(p.alt||'Foto de '+p.authorName)+'">':''}${p.text?'<p>'+safe(p.text)+'</p>':''}</div>
     <div class="social-dialog-actions">${!p.mine?'<button class="link-action" data-soc-act="report" data-id="'+safe(p.id)+'">Denunciar</button>':''}${move(stories[i-1],'Anterior')}${move(stories[i+1],'Próximo')}<button class="button secondary" type="button" data-close>Fechar</button></div></div>`);
 }
 function viewProvider(id) {
@@ -94,7 +94,7 @@ async function showReports() {
   try {
     const result=await socialRequest(routeGroup(group,'reports'));
     if (!box.isConnected || !$('#modal').open || group!==socialFeed.group) return;
-    box.innerHTML=result.reports.length?`<div class="social-list">${result.reports.map(r=>`<article><strong>${r.commentId?'Comentário':'Publicação'} de ${safe(r.author)}</strong><p class="moderation-text">${safe(r.text)}</p>${r.photoUrl?'<img class="photo-preview" alt="Foto denunciada" src="'+safe(r.photoUrl)+'">':''}
+    box.innerHTML=result.reports.length?`<div class="social-list">${result.reports.map(r=>`<article><strong>${r.commentId?'Comentário':'Publicação'} de ${safe(r.author)}</strong><p class="moderation-text">${safe(r.text)}</p>${r.photoUrl?'<img class="photo-preview" alt="Foto denunciada" src="'+safe(environmentPrefix+r.photoUrl)+'">':''}
       <p class="moderation-text"><strong>Motivo</strong> · ${safe(r.reason)}</p><div class="activity-actions"><button class="button secondary" data-soc-act="resolve" data-group="${safe(group)}" data-id="${safe(r.id)}" data-decision="dismiss">Manter conteúdo</button><button class="button danger" data-soc-act="resolve" data-group="${safe(group)}" data-id="${safe(r.id)}" data-decision="hide">Ocultar ${r.commentId?'comentário':'publicação'}</button></div></article>`).join('')}</div>`:'Nenhuma denúncia pendente nesta comunidade.';
   } catch(error) { if(box.isConnected)box.textContent=error.message; }
 }
