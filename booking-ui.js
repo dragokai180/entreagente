@@ -31,7 +31,7 @@
     title:'Agenda',read:c=>c.api('agenda'),
     render(c,el){
       const d=c.data;
-      const manage=d.admin?button('space','Cadastrar espaço','',true)+button('unit','Vincular unidade'):'';
+      const manage=button('pool','Visitantes da piscina')+(d.admin?button('space','Cadastrar espaço','',true)+button('unit','Vincular unidade'):'');
       const dates=[...d.events.map(e=>({...e,type:e.official?'Evento oficial':'Evento da comunidade'})),...d.meetings.map(m=>({...m,type:'Encontro · '+m.activity}))].sort((a,b)=>a.starts.localeCompare(b.starts));
       el.innerHTML='<div class="condo-tools">'+(d.own?'<p>Sua unidade · <strong>'+esc(d.own)+'</strong></p>':'')+'<div class="condo-actions">'+manage+'</div></div>'+
         '<h2>Espaços para reservar</h2>'+(!d.own&&!d.admin&&d.canBook?empty('Peça à administração para vincular sua unidade antes da primeira reserva.'):'')+
@@ -43,6 +43,7 @@
     },
     async act(c,op,id){
       const d=c.data;
+      if(op==='pool')return Condo.openPage('pool');
       if(op==='book'||op==='block')return bookingForm(c,id,op==='block');
       if(op==='space')return form(c,'Cadastrar espaço',input('name','Nome do espaço','text','required maxlength="80"')+
         select('approval','Regra de reserva',[['auto','Confirmação automática'],['manual','Aprovação do síndico']]),'Cadastrar espaço',

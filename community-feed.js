@@ -33,7 +33,7 @@ function updateSocialNavigation(group) {
   const html = joined().map(g => `<option value="${safe(g.id)}">${safe(g.name)}</option>`).join('') || '<option value="">Nenhuma comunidade</option>';
   if (select.dataset.options !== html) { select.innerHTML = html; select.dataset.options = html; }
   select.value = group?.id || ''; select.disabled = !group;
-  const dest = screen === 'hub' ? 'hub' : ['recommendations','catalog'].includes(screen) ? 'professionals' : screen;
+  const dest = screen === 'hub' ? 'hub' : ['recommendations','catalog'].includes(screen) ? 'professionals' : screen === 'pool' ? 'agenda' : screen;
   for (const button of $('#social-nav').querySelectorAll('[data-dest]')) button.setAttribute('aria-current', button.dataset.dest === dest ? 'page' : 'false');
   const manager = !!group && (isCreator(group) || isModerator(group));
   for (const shortcut of document.querySelectorAll('[data-official]')) shortcut.hidden = !manager;

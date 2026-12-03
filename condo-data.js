@@ -6,7 +6,8 @@ const activities = require('./condo-activities');
 
 const chat = require('./condo-chat');
 const bookings = require('./condo-bookings');
-const modules = [activities,chat,bookings];
+const pool = require('./condo-pool');
+const modules = [activities,chat,bookings,pool];
 const one = (db, sql, ...args) => db.prepare(sql).get(...args);
 const all = (db, sql, ...args) => db.prepare(sql).all(...args);
 const run = (db, sql, ...args) => db.prepare(sql).run(...args);

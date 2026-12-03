@@ -58,3 +58,6 @@ Em **Conversas**, abra um dos grupos de que participa ou envie uma mensagem priv
 
 Em **Agenda**, a administração vincula cada morador à sua unidade e cadastra os espaços, escolhendo confirmação automática ou aprovação. O morador reserva para sua unidade. O síndico também pode reservar em nome de uma unidade, bloquear horários de manutenção e decidir solicitações. A agenda reúne eventos do feed e encontros dos grupos de que você participa. Vincular um encontro a uma reserva usa o mesmo período.
 Horários ocupados aceitam fila de espera por unidade. Ao solicitar a reserva, marque a opção de fila para ver sua posição. Um cancelamento ou recusa libera a vaga para a primeira solicitação compatível. Espaços com aprovação continuam exigindo a decisão do síndico.
+## Convites da piscina
+
+Em **Agenda → Visitantes da piscina**, o síndico abre períodos e define lotação de visitantes e limite por unidade. O morador emite um convite nominal e compartilha o código. A administração pode emitir em nome de uma unidade, revogar um convite e conferir a entrada. O código vale apenas no condomínio e no período indicados e permite uma única entrada.
