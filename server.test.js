@@ -540,3 +540,13 @@ test('evento oficial usa a moderação do condomínio e mantém o evento dos mor
   assert.equal((await (await create(mod,'event','Assembleia',event)).json()).official,true);
   assert.equal((await (await create(resident,'event','Feira',{...event,official:false})).json()).official,false);
 });
+test('leitura é idempotente e a lista nominal pertence à moderação local', async t => {
+  const {mod,resident,outside,prefix,create,call} = await socialFixture(t);
+  const post = await (await create(mod,'notice','Fechamento',{readRequired:true,expiresAt:new Date(Date.now()+3600000).toISOString()})).json();
+  const path = prefix+'/posts/'+post.id;
+  for(let i=0;i<2;i++) assert.equal((await (await call(resident,path+'/ack','PUT',{})).json()).acknowledged,true);
+  assert.equal((await call(resident,path+'/readers')).status,403);
+  assert.equal((await call(outside,path+'/ack','PUT',{})).status,403);
+  const {members}=await (await call(mod,path+'/readers')).json();
+  assert.equal(members.filter(m=>m.read).length,1);
+});

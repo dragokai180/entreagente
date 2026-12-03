@@ -71,13 +71,15 @@ function card(post) {
   const when = post.kind === 'event' ? `<p><strong>${safe(formatWhen(post.startsAt))}</strong> · ${safe(post.place)}</p><small>${post.attendeeCount} presença(s) confirmada(s)</small>` : '';
   const rsvp = post.kind === 'event' && Date.parse(post.startsAt) > Date.now() ? actionButton('rsvp',post.id,post.attending?'Presença confirmada':'Vou participar','calendar','aria-pressed="'+post.attending+'"') : '';
   const stateButton = post.mine && post.status ? actionButton('status',post.id,'Alterar situação','') : '';
+  const receipt = post.readRequired ? actionButton('ack',post.id,post.acknowledged?'Leitura confirmada':'Confirmar leitura','',post.acknowledged?'disabled':'') : '';
+  const readers = post.readRequired && socialFeed.canModerate ? actionButton('readers',post.id,'Acompanhar leituras','people') : '';
   const flag = !post.mine ? actionButton('report',post.id,'Denunciar','flag') : '';
   return `<article class="social-post ${post.pinned?'is-pinned':''}" id="card-${id}">
     <header class="post-top"><span aria-hidden="true" class="member-avatar ${safe(post.authorRole)}">${safe(initials(post.authorName))}</span>
       <div class="post-identity"><strong>${safe(post.authorName)}</strong><small>${safe(roleLabel(post.authorRole))} · ${safe(formatWhen(post.createdAt))}</small></div></header>
     <div class="post-body"><span class="post-kind">${safe(tag)}</span>${status}${post.text?'<p>'+safe(post.text)+'</p>':''}${end}${when}</div>${image}
     <footer class="post-controls">${actionButton('like',post.id,(post.liked?'Curtido':'Curtir')+' · '+post.likeCount,'heart','aria-pressed="'+post.liked+'"')}
-      ${actionButton('comments',post.id,'Comentários · '+post.comments.length,'comment')}${provider}${rsvp}${stateButton}${flag}</footer></article>`;
+      ${actionButton('comments',post.id,'Comentários · '+post.comments.length,'comment')}${provider}${rsvp}${receipt}${readers}${stateButton}${flag}</footer></article>`;
 }
 function renderFeed() {
   const filter = $('#feed-filter').value;
@@ -202,8 +204,18 @@ $('#feed-list').addEventListener('click',e=>{
   if (action==='profile') return viewProvider(id);
   const post=findPost(id);if (!post) return;
   if (action==='like'||action==='rsvp') void toggleParticipation(button,post,action);
+  if (action==='ack') void toggleParticipation(button,post,action);
+  if (action==='readers') void showNoticeReaders(post);
   if (action==='comments') showComments(post);
   if (action==='status') showStatus(post);
   if (action==='report') showReport(post);
 });
 $('#story-list').addEventListener('click',e=>{const id=e.target.closest('[data-story]')?.dataset.story;if(id)showStory(id);});
+async function showNoticeReaders(post) {
+  const key = socialFeed.key;
+  try {
+    const {members} = await socialRequest(postRoute(socialFeed.group,post.id,'readers'));
+    if (key !== socialFeed.key) return;
+    socialDialog('Leituras do comunicado', '<p>'+members.filter(m=>m.read).length+' de '+members.length+' participantes confirmaram.</p><ul>'+members.map(m=>'<li>'+safe(m.name)+' · '+(m.read?'Leitura confirmada':'Pendente')+'</li>').join('')+'</ul>');
+  } catch(error) { if(key===socialFeed.key) toast(error.message); }
+}
