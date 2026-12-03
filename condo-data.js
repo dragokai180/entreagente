@@ -77,6 +77,7 @@ function createCondoStore(path, state) {
     const group = porter ? state.communities.find(g=>g.id===gid) : communityForMember(state.communities,gid,actor.id);
     if(!group) fail(403,'Condomínio indisponível.');
     const context = { gid, actor, group, state, porter, accountIdFor:auth.accountIdFor, admin:manages(group,actor.id), body, query:url.searchParams,
+      transaction:fn=>req.method==='POST'?fn():atomic(db,fn),
       id:randomUUID, now:new Date().toISOString(), fail, string, date, adminOnly, residentOnly,
       one:(sql,...args)=>one(db,sql,...args), all:(sql,...args)=>all(db,sql,...args), run:(sql,...args)=>run(db,sql,...args) };
     function perform() {

@@ -240,7 +240,7 @@ async function setupProfiles(t) {
     assert.equal((await change(manager, data => data.invitations.push({ id, email: guest.me.email, communityId: groupId, status: 'pending' }))).status, 200);
     assert.equal((await change(guest, data => { data.invitations.find(i => i.id === id).status = 'accepted'; })).status, 200);
   }
-  return { ...server, register, state, change, join, password };
+  return { ...server, folder, register, state, change, join, password };
 }
 
 test('cadastro exige papel e celular e só moderadores criam comunidades', async t => {
@@ -679,4 +679,45 @@ test('portaria delegada por condomínio permite conferência sem acesso ao feed,
   await ok(post(mod,'porters',{identifier:outside.me.id,action:'revoke'}));
   assert.equal((await post(outside,'pool-lookup',{code})).status,403);
   assert.equal((await ok(call(outside,'/api/portaria'))).communities.length,0);
+});
+test('reiniciar preserva o chat, a aprovação da reserva, a delegação e a entrada já registrada',async t=>{
+  const f=await condoFixture(t),{mod,resident,outside,post,ok,future,group}=f;
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'301'}));
+  const {id:space}=await ok(post(mod,'spaces',{name:'Terraço',approval:false}));
+  const reservation=await ok(post(resident,'bookings',{space,starts:future(2),ends:future(3)}));
+  await ok(post(resident,'messages',{type:'admin',id:resident.me.id,message:'Confirmar o horário'}));
+  await ok(post(mod,'porters',{action:'grant',identifier:outside.me.id}));
+  const {id:slot}=await ok(post(mod,'pool-slots',{name:'Piscina',starts:future(-1),ends:future(1),capacity:2,quota:2}));
+  const pass=await ok(post(resident,'pool-passes',{visitor:'Joana',slot}));
+  const unused=await ok(post(resident,'pool-passes',{visitor:'Carlos',slot}));
+  await ok(post(outside,'pool-admit',{code:pass.code}));
+  await f.close();
+  // Simula a reabertura no dia seguinte sem depender da velocidade da máquina.
+  const {DatabaseSync}=require('node:sqlite');
+  const stored=new DatabaseSync(path.join(f.folder,'entreagente-condominio.sqlite'));
+  try{stored.prepare('UPDATE pool_slots SET starts=?,ends=? WHERE id=?').run(future(-24),future(-23),slot);}finally{stored.close();}
+  const restarted=await startServer(f.folder);
+  try{
+    const api=(u,p,m='GET',v)=>restarted.json('/api/condominiums/'+group.id+'/'+p,m,v,u.cookie);
+    assert.equal((await ok(api(resident,'agenda'))).bookings.find(b=>b.id===reservation.id).status,'approved');
+    assert.equal((await ok(api(mod,'messages?type=admin&id='+resident.me.id))).messages[0].message,'Confirmar o horário');
+    assert.equal((await ok(api(outside,'pool-lookup','POST',{code:pass.code}))).status,'used');
+    assert.equal((await ok(api(outside,'pool-lookup','POST',{code:unused.code}))).status,'expired');
+    assert.equal((await api(outside,'pool-admit','POST',{code:unused.code})).status,409);
+  }finally{await restarted.close();}
+});
+test('a fila avança quando a unidade anterior perde o vínculo e os períodos só se sobrepõem em parte',async t=>{
+  const {mod,resident,post,get,ok,future,register,join,group}=await condoFixture(t);
+  const second=await register('resident','Luana');await join(mod,second,group.id);
+  for(const [u,unit] of [[mod,'1'],[resident,'2'],[second,'3']]) await ok(post(mod,'units',{uid:u.me.id,unit}));
+  const {id:space}=await ok(post(mod,'spaces',{name:'Quadra',approval:false}));
+  const times=Array.from({length:6},(_,i)=>future(10+i));
+  await ok(post(mod,'bookings',{space,starts:times[0],ends:times[1]}));
+  const hold=await ok(post(mod,'bookings',{space,starts:times[4],ends:times[5]}));
+  await ok(post(resident,'bookings',{space,starts:times[0],ends:times[3],wait:true}));
+  const next=await ok(post(second,'bookings',{space,starts:times[2],ends:times[5],wait:true}));
+  await ok(post(mod,'booking-action',{id:hold.id,action:'cancel'}));
+  assert.equal((await ok(get(second,'agenda'))).bookings.find(b=>b.id===next.id).status,'waiting');
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'4'}));
+  assert.equal((await ok(get(second,'agenda'))).bookings.find(b=>b.id===next.id).status,'approved');
 });

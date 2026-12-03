@@ -1,6 +1,12 @@
 # entreagente
 
-Rede social para condomínios, com feed por comunidade, indicações de profissionais e moderação. Para executar o projeto, use Node.js 22.13 ou superior. O servidor usa a biblioteca padrão do Node.js.
+Rede social e gestão do condomínio. A navegação reúne **Início**, **Atividades**, **Conversas**, **Agenda** e **Serviços**. No topo ficam o perfil, os convites e as notificações. A portaria autorizada também pode conferir entradas pelo topo.
+
+## Executar no VS Code
+
+Use Node.js 22.13 ou superior. No terminal da pasta do projeto, execute `npm test` e depois `npm start`. No PowerShell do Windows, também é possível usar `npm.cmd test` e `npm.cmd start`. Abra http://localhost:3000. O servidor usa apenas módulos incluídos no Node.js, entre eles SQLite.
+
+Para testar com duas pessoas no mesmo computador, use uma janela normal e outra anônima ou dois perfis do navegador. Cadastre um moderador e um morador, crie o condomínio na conta do moderador e convide o e-mail do morador. Aceite o convite na outra janela. Para testar reservas e piscina, vincule a unidade em **Agenda**.
 
 ## Compartilhar entre dispositivos
 
@@ -33,7 +39,7 @@ O cadastro e o login exigem que a página seja aberta pelo servidor; abrir o HTM
 - **Publicações e stories.** Os três perfis podem publicar texto ou uma foto JPG, PNG ou WebP de até 2 MB. A foto aceita legenda e descrição para leitores de tela. Os stories duram 24 horas. As publicações seguem a ordem da mais recente para a mais antiga, com avisos oficiais fixados no topo até a data escolhida pela moderação.
 - **Pedidos de indicação e serviços.** Ao comentar um pedido, selecione um profissional do catálogo para vincular a ficha e as avaliações da comunidade. O prestador pode publicar uma oferta vinculada à própria ficha. O filtro permite exibir apenas serviços ou ocultá-los do feed.
 - **Achados, doações e trocas.** O autor pode marcar um achado como devolvido, ou uma doação ou troca como reservada ou entregue. Nos eventos, os participantes podem confirmar ou cancelar a presença antes do horário de início.
-- **Atividade.** Em **Preferências**, cada pessoa escolhe se quer receber avisos oficiais, respostas às suas publicações e ofertas de serviço. As notificações ficam no aplicativo.
+- **Notificações.** Em **Preferências**, cada pessoa escolhe se quer receber avisos oficiais, respostas às suas publicações e ofertas de serviço. As notificações ficam no aplicativo.
 - **Moderação.** Participantes podem denunciar uma publicação, um story ou um comentário. Em **Denúncias do feed**, a moderação local consulta o motivo e decide se mantém ou oculta o conteúdo.
 
 ## Estrutura do projeto

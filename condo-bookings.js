@@ -75,6 +75,7 @@ function createBooking(c) {
       if(!m)c.fail(404,'Encontro indisponível.');member(c,m.aid);
       if(blocked || m.starts!==starts || m.ends!==ends)c.fail(400,'Use o mesmo período do encontro.');
     }
+    promote(c,space.id);
     const occupied=overlaps(c,space.id,starts,ends) || (!blocked && olderWaiting(c,space.id,starts,ends));
     if(occupied && (blocked || c.body.wait!==true))c.fail(409,'Horário ocupado. Se desejar, marque a opção de fila de espera.');
     if(occupied && c.one("SELECT id FROM bookings WHERE space=? AND starts=? AND ends=? AND unit=? AND status IN ('waiting','approved','pending')",space.id,starts,ends,unit))c.fail(409,'Sua unidade já tem uma solicitação para este horário.');
@@ -99,6 +100,12 @@ function changeBooking(c) {
   return {id:b.id,status};
 }
 function agenda(c) {
+  // O tempo e a troca de unidade também podem liberar o próximo da fila.
+  const available=c.all(`SELECT DISTINCT b.space FROM bookings b JOIN spaces s ON s.id=b.space
+    WHERE s.gid=? AND b.status='waiting' AND b.starts>?
+    AND EXISTS(SELECT 1 FROM unit_members u WHERE u.gid=s.gid AND u.unit=b.unit)
+    AND NOT EXISTS(SELECT 1 FROM bookings x WHERE x.space=b.space AND x.starts<b.ends AND x.ends>b.starts AND x.status IN `+active+')',c.gid,c.now);
+  if(available.length)c.transaction(()=>{for(const {space} of available)promote(c,space);});
   const own=c.one('SELECT unit FROM unit_members WHERE gid=? AND uid=?',c.gid,c.actor.id)?.unit || null;
   const spaces=c.all('SELECT id,name,approval FROM spaces WHERE gid=? ORDER BY name',c.gid);
   const bookings=c.all(`SELECT b.id,b.rowid AS ordinal,b.space,b.starts,b.ends,b.unit,b.status,b.meeting,p.promoted FROM bookings b JOIN spaces s ON s.id=b.space LEFT JOIN booking_promotions p ON p.booking=b.id
