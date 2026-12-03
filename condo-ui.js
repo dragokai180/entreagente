@@ -15,12 +15,14 @@ window.Condo = (() => {
   function close() { if (dialog.open) dialog.close(); formTask=null; }
   function sync(group) {
     const page = pages.get(screen);
+    if (page?.global) group={id:'portaria'};
+    if (page && !page.global && account && !group) screen='home';
     view.classList.toggle('hidden',!page || !account || !group);
     const key = page && account && group ? [sessionVersion,account.id,group.id,screen].join('/') : null;
     if ((active?.key || null)===key) return;
     close(); active=null; content.replaceChildren();
     if (!key) return;
-    const picker=$('#condo-switch'); picker.innerHTML=options(joined().map(g=>[g.id,g.name])); picker.value=group.id;
+    const picker=$('#condo-switch'); picker.closest('.social-picker').classList.toggle('hidden',!!page.global); picker.innerHTML=options(joined().map(g=>[g.id,g.name])); picker.value=group.id;
     const c={key,gid:group.id,actor:account.id,page,sub:'',filter:'',data:null,signature:null,version:0,
       api:(route,method='GET',body)=>socialRequest('/api/condominiums/'+encodeURIComponent(group.id)+'/'+route,method,body),
       current:()=>active===c, reload:()=>load(c,true),
@@ -75,7 +77,7 @@ window.Condo = (() => {
   });
   function openPage(dest) {
     if (!pages.has(dest)) return;
-    if (!selected()) {membershipPrompt();return;}
+    if (!selected() && !pages.get(dest).global) {membershipPrompt();return;}
     screen=dest; refresh(); window.scrollTo(0,0);
   }
   $('#social-nav').addEventListener('click',e=>openPage(e.target.closest('[data-dest]')?.dataset.dest));

@@ -7,7 +7,8 @@ const activities = require('./condo-activities');
 const chat = require('./condo-chat');
 const bookings = require('./condo-bookings');
 const pool = require('./condo-pool');
-const modules = [activities,chat,bookings,pool];
+const portaria = require('./condo-portaria');
+const modules = [activities,chat,bookings,pool,portaria];
 const one = (db, sql, ...args) => db.prepare(sql).get(...args);
 const all = (db, sql, ...args) => db.prepare(sql).all(...args);
 const run = (db, sql, ...args) => db.prepare(sql).run(...args);
@@ -37,9 +38,11 @@ function createCondoStore(path, state) {
   let signature;
   function syncPeople(snapshot) {
     const groups = snapshot.communities.map(g => [g.id,g.members]);
-    const signatureNow = JSON.stringify(groups);
+    const users = new Set(snapshot.users.map(u=>u.id));
+    const signatureNow = JSON.stringify([groups,[...users]]);
     if (signature === signatureNow) return;
     atomic(db, () => {
+      for (const {uid} of all(db,'SELECT DISTINCT uid FROM porters')) if(!users.has(uid)) run(db,'DELETE FROM porters WHERE uid=?',uid);
       const map = new Map(groups.map(([id,users]) => [id,new Set(users)]));
       for (const {gid} of all(db,'SELECT gid FROM condos')) if (!map.has(gid)) run(db,'DELETE FROM condos WHERE gid=?',gid);
       for (const {gid,uid} of all(db,'SELECT gid,uid FROM condo_people')) {
@@ -55,6 +58,12 @@ function createCondoStore(path, state) {
   syncPeople(state);
   const handlers = Object.assign({}, ...modules.map(m => m.routes));
   async function handle(req,res,url,auth,send) {
+    if (url.pathname === '/api/portaria' && req.method === 'GET') {
+      const actor=auth.current(req)?.account;
+      if(!actor)fail(401,'Entre na sua conta.');
+      const assigned=new Set(all(db,'SELECT gid FROM porters WHERE uid=?',actor.id).map(r=>r.gid));
+      send(res,200,{communities:state.communities.filter(g=>manages(g,actor.id)||assigned.has(g.id)).map(g=>({id:g.id,name:g.name}))});return true;
+    }
     const match = /^\/api\/condominiums\/([A-Za-z0-9_-]+)\/([a-z-]+)$/.exec(url.pathname);
     if (!match) return false;
     const [,gid,resource] = match;
@@ -63,9 +72,11 @@ function createCondoStore(path, state) {
     const body = req.method === 'POST' ? await readJson(req) : {};
     const actor = auth.current(req)?.account;
     if (!actor) fail(401,'Entre na sua conta.');
-    const group = communityForMember(state.communities,gid,actor.id);
     syncPeople(state);
-    const context = { gid, actor, group, state, admin:manages(group,actor.id), body, query:url.searchParams,
+    const porter = ['pool-lookup','pool-admit'].includes(resource) && !!one(db,'SELECT 1 FROM porters WHERE gid=? AND uid=?',gid,actor.id);
+    const group = porter ? state.communities.find(g=>g.id===gid) : communityForMember(state.communities,gid,actor.id);
+    if(!group) fail(403,'Condomínio indisponível.');
+    const context = { gid, actor, group, state, porter, accountIdFor:auth.accountIdFor, admin:manages(group,actor.id), body, query:url.searchParams,
       id:randomUUID, now:new Date().toISOString(), fail, string, date, adminOnly, residentOnly,
       one:(sql,...args)=>one(db,sql,...args), all:(sql,...args)=>all(db,sql,...args), run:(sql,...args)=>run(db,sql,...args) };
     function perform() {

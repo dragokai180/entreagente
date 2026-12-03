@@ -61,3 +61,6 @@ Horários ocupados aceitam fila de espera por unidade. Ao solicitar a reserva, m
 ## Convites da piscina
 
 Em **Agenda → Visitantes da piscina**, o síndico abre períodos e define lotação de visitantes e limite por unidade. O morador emite um convite nominal e compartilha o código. A administração pode emitir em nome de uma unidade, revogar um convite e conferir a entrada. O código vale apenas no condomínio e no período indicados e permite uma única entrada.
+## Portaria
+
+O funcionário cria uma conta e informa ao síndico seu ID ou e-mail. Em **Agenda → Visitantes da piscina → Autorizar portaria**, a administração concede acesso à conferência daquele condomínio. O botão **Portaria** no topo permite escolher o condomínio, consultar um código e confirmar a entrada. O funcionário pode receber essa permissão sem participar da comunidade. A administração pode revogá-la na tela da piscina.

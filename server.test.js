@@ -663,3 +663,20 @@ test('convites da piscina respeitam período, unidade, lotação, revogação e 
   await ok(post(mod,'units',{uid:resident.me.id,unit:'301'}));
   assert.equal((await ok(post(mod,'pool-lookup',{code:early.code}))).status,'revoked');
 });
+test('portaria delegada por condomínio permite conferência sem acesso ao feed, à agenda ou à lista nominal',async t=>{
+  const {mod,resident,outside,group,post,get,ok,future,call}=await condoFixture(t);
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'A-11'}));
+  const {id:slot}=await ok(post(mod,'pool-slots',{name:'Tarde',starts:future(-1),ends:future(1),capacity:5,quota:2}));
+  const {code}=await ok(post(resident,'pool-passes',{visitor:'Ana',slot}));
+  const permit={identifier:outside.me.email,action:'grant'};
+  assert.equal((await post(resident,'porters',permit)).status,403);
+  await ok(post(mod,'porters',permit));
+  assert.deepEqual((await ok(call(outside,'/api/portaria'))).communities.map(g=>g.id),[group.id]);
+  for(const path of ['pool','agenda','activities','porters','chats'])assert.equal((await get(outside,path)).status,403);
+  assert.equal((await call(outside,'/api/communities/'+group.id+'/posts')).status,403);
+  assert.equal((await ok(post(outside,'pool-lookup',{code}))).visitor,'Ana');
+  assert.equal((await ok(post(outside,'pool-admit',{code}))).status,'used');
+  await ok(post(mod,'porters',{identifier:outside.me.id,action:'revoke'}));
+  assert.equal((await post(outside,'pool-lookup',{code})).status,403);
+  assert.equal((await ok(call(outside,'/api/portaria'))).communities.length,0);
+});

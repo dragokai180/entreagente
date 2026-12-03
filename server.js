@@ -91,7 +91,7 @@ const expiryTimer = setInterval(() => {
 }, 60_000);
 expiryTimer.unref();
 const auth = createAuth({ file: authFile, state, persistState, cleanupImages, discardFeedPhotos: social.discardPhotos });
-const assets = new Map([['/community-feed.js', 'text/javascript'], ['/social-dialogs.js', 'text/javascript'], ['/feed.css', 'text/css'], ['/condo.css','text/css'], ['/condo-ui.js','text/javascript'], ['/activity-ui.js','text/javascript'], ['/chat-ui.js','text/javascript'], ['/booking-ui.js','text/javascript'], ['/pool-ui.js','text/javascript']]);
+const assets = new Map([['/community-feed.js', 'text/javascript'], ['/social-dialogs.js', 'text/javascript'], ['/feed.css', 'text/css'], ['/condo.css','text/css'], ['/condo-ui.js','text/javascript'], ['/activity-ui.js','text/javascript'], ['/chat-ui.js','text/javascript'], ['/booking-ui.js','text/javascript'], ['/pool-ui.js','text/javascript'], ['/desk-ui.js','text/javascript']]);
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/entreagente_mockup.html')) {

@@ -235,7 +235,8 @@ function createAuth({ file, state, persistState, cleanupImages, discardFeedPhoto
       return true;
     }
   }
-  return { current, handle, view };
+  const accountIdFor = identifier => index.byId.has(identifier) ? identifier : index.idByEmail.get(loginKey(identifier));
+  return { current, handle, view, accountIdFor };
 }
 
 module.exports = { createAuth, categories, cleanPhone };

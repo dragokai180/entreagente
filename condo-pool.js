@@ -61,7 +61,7 @@ function revoke(c) {
   return {id:p.id,status:'revoked'};
 }
 function lookup(c,admit) {
-  c.adminOnly(c);
+  if(!c.admin && !c.porter)c.fail(403,'Apenas a portaria e a administração podem conferir convites.');
   const code=c.string(c.body.code,32,'código').replace(/[\s-]/g,'').toUpperCase();
   const p=c.one(`SELECT p.id,p.visitor,p.unit,p.state,p.admitted,s.name,s.starts,s.ends FROM pool_passes p JOIN pool_slots s ON s.id=p.slot
     WHERE s.gid=? AND p.code=?`,c.gid,code);

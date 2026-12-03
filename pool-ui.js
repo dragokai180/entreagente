@@ -13,12 +13,12 @@
   }
   Condo.checkPoolPass=lookup;
   Condo.register('pool',{
-    title:'Visitantes da piscina',read:c=>c.api('pool'),
+    title:'Visitantes da piscina',read:async c=>{const d=await c.api('pool');return {...d,porters:d.admin?await c.api('porters'):[]};},
     render(c,el){
       const d=c.data;
       el.innerHTML='<div class="condo-tools">'+button('agenda','Voltar à agenda')+'<div class="condo-actions">'+
-        (d.admin?button('slot','Abrir período da piscina','',true)+button('lookup','Conferir convite'):'')+'</div></div>'+
-        '<h2>Períodos disponíveis</h2><div class="condo-grid">'+(d.slots.map(s=>card(s.name,'<p>'+when(s.starts)+' até '+when(s.ends)+'</p><small>'+
+        (d.admin?button('slot','Abrir período da piscina','',true)+button('lookup','Conferir convite')+button('grant','Autorizar portaria'):'')+'</div></div>'+
+        (d.porters.length?card('Portaria autorizada',d.porters.map(p=>'<p>'+esc(p.name)+' '+button('remove','Revogar acesso',p.id)+'</p>').join('')):'')+'<h2>Períodos disponíveis</h2><div class="condo-grid">'+(d.slots.map(s=>card(s.name,'<p>'+when(s.starts)+' até '+when(s.ends)+'</p><small>'+
           (s.capacity-s.taken)+' vaga(s) · Até '+s.quota+' convite(s) por unidade</small>',d.canIssue&&(d.own||d.units.length)&&s.taken<s.capacity?button('issue','Emitir convite',s.id,true):'')).join('')||empty('A administração ainda não abriu um período.'))+'</div>'+
         ((!d.own&&!d.admin)?empty('Para emitir um convite, peça à administração que vincule sua unidade na Agenda.'):'')+
         '<h2>'+(d.admin?'Convites do condomínio':'Convites da unidade')+'</h2><div class="condo-grid">'+(d.passes.map(p=>card(p.visitor,'<p>'+esc(p.unit)+' · '+esc(p.name)+'</p><small>'+when(p.starts)+' até '+when(p.ends)+'</small><p>'+esc(status[p.status])+'</p>'+
@@ -27,6 +27,8 @@
     },
     async act(c,op,id){
       const d=c.data;
+      if(op==='grant')return form(c,'Autorizar portaria',input('identifier','E-mail ou ID da conta')+'<p>A pessoa poderá consultar convites por código e registrar a entrada neste condomínio.</p>','Autorizar',v=>c.api('porters','POST',{...v,action:'grant'}));
+      if(op==='remove')return form(c,'Revogar acesso da portaria','<p>'+esc(d.porters.find(p=>p.id===id).name)+'</p>','Revogar acesso',()=>c.api('porters','POST',{identifier:id,action:'revoke'}));
       if(op==='agenda')return Condo.openPage('agenda');
       if(op==='lookup')return lookup(c);
       if(op==='slot')return form(c,'Abrir período da piscina',input('name','Nome do período')+input('starts','Início','datetime-local')+input('ends','Término','datetime-local')+
