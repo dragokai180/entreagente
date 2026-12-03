@@ -5,3 +5,5 @@ entreagente-auth.json
 entreagente-auth.json.tmp
 entreagente-condominio.sqlite*
 entreagente-demonstracao/
+android/build/
+android/__pycache__/

@@ -760,3 +760,19 @@ test('demonstração e cadastro normal têm sessões, conteúdo e dados independ
   const clean=await (await json('/api/state','GET',undefined,both)).json();assert.equal(clean.communities.length,0);
   assert.match(await (await fetch(url+'/ambientes')).text(),/Explorar demonstração/);
 });
+
+test('entrada instalável entrega manifesto, ícones e página de reconexão',async t=>{
+  const {url}=await setupProfiles(t);
+  const entry=await (await fetch(url+'/ambientes')).text();
+  assert.match(entry,/href="\/manifest.webmanifest"/);
+  const manifest=await (await fetch(url+'/manifest.webmanifest')).json();
+  assert.equal(manifest.start_url,'/ambientes');assert.equal(manifest.display,'standalone');
+  for(const icon of manifest.icons){
+    const response=await fetch(url+icon.src),bytes=Buffer.from(await response.arrayBuffer());
+    assert.equal(response.headers.get('Content-Type'),'image/png');
+    assert.equal(bytes.subarray(1,4).toString(),'PNG');
+    assert.equal(bytes.readUInt32BE(16),parseInt(icon.sizes,10));
+  }
+  assert.equal((await fetch(url+'/sw.js')).status,200);
+  assert.match(await (await fetch(url+'/mobile/offline.html')).text(),/Sem conexão/);
+});

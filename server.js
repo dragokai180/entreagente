@@ -1,6 +1,7 @@
 const http=require('node:http');
 const path=require('node:path');
 const fs=require('node:fs');
+const {serveMobile}=require('./mobile/assets');
 const {createApplication,send}=require('./application');
 
 function createServer({file=process.env.DATA_FILE || path.join(__dirname,'entreagente-data.json'), DatabaseSync, deviceKey}={}) {
@@ -9,10 +10,11 @@ function createServer({file=process.env.DATA_FILE || path.join(__dirname,'entrea
   fs.mkdirSync(path.dirname(normalFile),{recursive:true});
   const normal=createApplication({file:normalFile,DatabaseSync});
   let demo;
-  const server=http.createServer(async(req,res)=>{
+  const serve=async(req,res)=>{
     try {
       if(deviceKey && !(req.headers.cookie||'').split(';').some(c=>c.trim()==='ea_device='+deviceKey))return send(res,403,{error:'Abra o aplicativo neste aparelho.'});
       const url=new URL(req.url,'http://localhost');
+      if(serveMobile(req,res,url,send))return;
       if(url.pathname==='/ambientes' && req.method==='GET')return send(res,200,fs.readFileSync(path.join(__dirname,'ambientes.html')),'text/html; charset=utf-8');
       if(url.pathname==='/demo'){res.writeHead(302,{Location:'/demo/'});return res.end();}
       if(url.pathname.startsWith('/demo/')){
@@ -28,7 +30,10 @@ function createServer({file=process.env.DATA_FILE || path.join(__dirname,'entrea
       if(!error.status) console.error('Falha na requisição',error.message);
       if(!res.headersSent)send(res,error.status || 500,{error:error.status?error.message:'Não foi possível abrir o aplicativo.'});
     }
-  });
+  };
+  const cert=process.env.TLS_CERT_FILE,key=process.env.TLS_KEY_FILE;
+  if(!!cert!==!!key)throw Error('Defina TLS_CERT_FILE e TLS_KEY_FILE juntos.');
+  const server=cert?require('node:https').createServer({cert:fs.readFileSync(cert),key:fs.readFileSync(key)},serve):http.createServer(serve);
   server.on('close',()=>{normal.close();demo?.close();});
   return server;
 }

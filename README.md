@@ -87,3 +87,21 @@ npm.cmd run preencher -- --condominio "Jardim das Flores"
 O script pede e-mail ou ID de acesso e senha. Para nomes repetidos, use `--id UUID`. Para outro servidor, acrescente `--servidor https://seu-endereco`. Em um terminal automatizado, use `--email` e a variável de ambiente `ENTREAGENTE_SENHA`. Também é possível executar diretamente `node scripts/preencher-condominio.js`.
 
 O preenchimento acrescenta publicações e comentários, indicações, grupos de atividades, conversas, reservas e um registro histórico da piscina. Todos os exemplos são de texto. A primeira execução registra a carga pelo ID do condomínio. Repetir o comando preserva tanto os dados anteriores quanto as edições feitas depois. Em um condomínio que você administra, a ação **Preencher com exemplos** no Início executa a mesma operação.
+
+## Aplicativo para celular
+
+**Android.** Instale o APK e escolha **Explorar demonstração** ou **Meu condomínio**. O APK executa o servidor local e guarda os dados no armazenamento privado do aplicativo. Você pode testar os perfis de demonstração e preencher seu próprio condomínio inclusive sem internet. No ambiente próprio, a ação **Preencher com exemplos** no Início executa a mesma carga do script para o condomínio selecionado.
+
+Para vários celulares compartilharem o mesmo condomínio, escolha **Conectar ao servidor do condomínio** e informe o endereço HTTPS da instalação da equipe. Os registros criados apenas no aparelho continuam locais. Desinstalar o app ou limpar seu armazenamento remove os dados locais.
+
+**iPhone e Android pelo navegador.** Abra o endereço HTTPS do servidor seguido de `/ambientes`. No Safari, use **Compartilhar → Adicionar à Tela de Início**. No Chrome, use **Instalar no celular** ou o menu do navegador. A versão web precisa de conexão com o servidor para consultar e alterar os dados. Para HTTPS direto no Node, configure `TLS_CERT_FILE` e `TLS_KEY_FILE` com um certificado confiável no celular e sua chave. Um proxy HTTPS também pode encaminhar o acesso ao servidor Node.
+
+### Gerar o APK
+
+Use Python 3.10+, JDK 17+ e o Android SDK, com `platforms;android-35`, `build-tools;35.0.0` e `ndk;27.2.12479018`. O APK inclui ARM de 32 bits, ARM64 e x86-64 e declara Android 8 ou superior. Use Android System WebView atualizado. No terminal na raiz do projeto, execute:
+
+```powershell
+py -3 android/build.py --sdk "$env:LOCALAPPDATA\Android\Sdk"
+```
+
+O arquivo gerado é `android/build/EntreAgente.apk`. O build verifica os pacotes do Node embarcado e do SQLite e assina o APK com uma chave de teste da máquina. Para a assinatura da equipe, defina `EA_ANDROID_KEYSTORE` e `EA_ANDROID_KEY_PASSWORD`. Conserve a chave para atualizar instalações existentes. O build inclui somente o código e os recursos estáticos do projeto.

@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "EntreAgente · Meu condomínio",
+  "short_name": "EntreAgente",
+  "lang": "pt-BR",
+  "description": "Rede de vizinhos, atividades e gestão do condomínio.",
+  "start_url": "/ambientes",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fc",
+  "theme_color": "#173d91",
+  "icons": [
+    {
+      "src": "/mobile/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mobile/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
