@@ -38,6 +38,9 @@ function createPost(state, group, actor, body, now = Date.now()) {
   const kind = body.kind ?? 'post';
   if (!kinds.has(kind)) fail(400, 'Tipo de publicação inválido.');
   if (kind === 'notice' && !manages(group, actor.id)) fail(403, 'Avisos oficiais são publicados pela moderação desta comunidade.');
+  const readRequired = kind === 'notice' && body.readRequired === true;
+  const official = kind === 'event' && body.official === true;
+  if (official && !manages(group, actor.id)) fail(403, 'Apenas a moderação pode criar um evento oficial.');
   const profile = kind === 'service' && state.professionals.find(p => p.ownerId === actor.id);
   if (kind === 'service' && (!profile || actor.role !== 'professional')) fail(403, 'Esta publicação exige um perfil profissional.');
   const key = requestId(body.requestId);
@@ -47,7 +50,7 @@ function createPost(state, group, actor, body, now = Date.now()) {
   const alt = photo ? trimmed(body.alt, 180, false) : '';
   const place = kind === 'event' ? trimmed(body.place, 100) : '';
   // A data informada e o conteúdo identificam uma repetição mesmo se o evento já começou.
-  const stamp = createHash('sha256').update(JSON.stringify([kind, text, alt, place, kind === 'notice' ? body.expiresAt : null, kind === 'event' ? body.startsAt : null, photo?.type])).update(photo?.buffer || '').digest('hex');
+  const stamp = createHash('sha256').update(JSON.stringify([kind, text, alt, place, kind === 'notice' ? body.expiresAt : null, kind === 'event' ? body.startsAt : null, photo?.type, ...(official ? ['official'] : []), ...(readRequired ? ['ack'] : [])])).update(photo?.buffer || '').digest('hex');
   const previous = state.posts.find(p => p.authorId === actor.id && p.communityId === group.id && p.requestId === key);
   if (previous) {
     if (previous.fingerprint ? previous.fingerprint !== stamp : (kind !== 'post' || photo || text !== previous.text)) fail(409, 'Este envio já foi usado com outro conteúdo.');
@@ -57,8 +60,8 @@ function createPost(state, group, actor, body, now = Date.now()) {
   const post = { id: randomUUID(), communityId: group.id, authorId: actor.id, requestId: key, fingerprint: stamp,
     kind, text, createdAt: new Date(now).toISOString() };
   if (kind === 'story') post.expiresAt = new Date(now + day).toISOString();
-  if (kind === 'notice') post.expiresAt = future(body.expiresAt, now);
-  if (kind === 'event') Object.assign(post, { startsAt: future(body.startsAt, now), place });
+  if (kind === 'notice') Object.assign(post, {expiresAt:future(body.expiresAt, now), readRequired});
+  if (kind === 'event') Object.assign(post, { startsAt: future(body.startsAt, now), place, official });
   if (kind === 'service') post.professionalId = profile.id;
   if (Object.hasOwn(statuses, kind)) post.status = 'open';
   if (photo) Object.assign(post, { photoType: photo.type, alt });
@@ -76,7 +79,8 @@ function profileCard(state, id) {
 function present(state, post, who, now) {
   const likes = post.likes || [], attendees = post.attendees || [];
   return { id: post.id, kind: post.kind || 'post', text: post.text, createdAt: post.createdAt, ...author(state, post.authorId),
-    mine: post.authorId === who, pinned: pinned(post, now), expiresAt: post.expiresAt, startsAt: post.startsAt, place: post.place, status: post.status,
+    readRequired: !!post.readRequired, acknowledged: !!post.readBy?.includes(who),
+    mine: post.authorId === who, official: post.official === true, pinned: pinned(post, now), expiresAt: post.expiresAt, startsAt: post.startsAt, place: post.place, status: post.status,
     professional: profileCard(state, post.professionalId), liked: likes.includes(who), likeCount: likes.length,
     attending: attendees.includes(who), attendeeCount: attendees.length,
     photoUrl: post.photoType ? '/api/communities/' + encodeURIComponent(post.communityId) + '/posts/' + post.id + '/photo' : undefined, alt: post.alt,
@@ -132,7 +136,7 @@ function removeAccount(state, actorId, ownedGroups) {
   const removed = state.posts.filter(p => p.authorId === actorId || ownedGroups.has(p.communityId));
   const removedIds = new Set(removed.map(p => p.id));
   state.posts = state.posts.filter(p => !removedIds.has(p.id)).map(p => ({ ...p,
-    likes: (p.likes || []).filter(id => id !== actorId), attendees: (p.attendees || []).filter(id => id !== actorId),
+    readBy: (p.readBy || []).filter(id => id !== actorId), likes: (p.likes || []).filter(id => id !== actorId), attendees: (p.attendees || []).filter(id => id !== actorId),
     comments: (p.comments || []).filter(c => c.authorId !== actorId) }));
   const comments = new Set(state.posts.flatMap(p => p.comments.map(c => c.id)));
   state.feedReports = state.feedReports.filter(r => r.reporter !== actorId && !removedIds.has(r.postId) && (!r.commentId || comments.has(r.commentId)));

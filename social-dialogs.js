@@ -23,8 +23,8 @@ function showComposer(initial='post') {
 function renderComposerFields() {
   const kind=$('#composer-kind').value;
   const extra=$('#composer-extra');
-  if (kind==='notice') extra.innerHTML='<div class="field"><label for="composer-expiry">Fixar aviso até</label><input type="datetime-local" name="expiresAt" id="composer-expiry" required></div>';
-  else if (kind==='event') extra.innerHTML='<div class="field"><label for="composer-start">Data e hora do evento</label><input type="datetime-local" name="startsAt" id="composer-start" required></div><div class="field"><label for="composer-place">Local do evento</label><input id="composer-place" name="place" maxlength="100" required></div>';
+  if (kind==='notice') extra.innerHTML='<div class="field"><label for="composer-expiry">Fixar aviso até</label><input type="datetime-local" name="expiresAt" id="composer-expiry" required></div><label class="check-row"><input type="checkbox" name="readRequired"> Solicitar confirmação de leitura</label>';
+  else if (kind==='event') extra.innerHTML='<div class="field"><label for="composer-start">Data e hora do evento</label><input type="datetime-local" name="startsAt" id="composer-start" required></div><div class="field"><label for="composer-place">Local do evento</label><input id="composer-place" name="place" maxlength="100" required></div>' + (socialFeed.canModerate ? '<label><input type="checkbox" id="composer-official" name="official"> Evento oficial do condomínio</label>' : '');
   else extra.innerHTML=kind==='story'?'<p class="muted-social">O story fica disponível por 24 horas nesta comunidade.</p>':'';
   $('#social-composer button[type="submit"]').textContent=kind==='story'?'Publicar story':'Publicar';
 }
@@ -100,7 +100,7 @@ async function showReports() {
 }
 const topics={ notices:'Avisos oficiais', replies:'Respostas às minhas publicações', services:'Ofertas de serviços' };
 async function showActivity() {
-  socialDialog('Atividade','<div id="activity-box" role="status">Carregando atividade…</div>');
+  socialDialog('Notificações','<div id="activity-box" role="status">Carregando atividade…</div>');
   const box=$('#activity-box'),who=account.id;
   try {
     const result=await socialRequest('/api/feed-activity');
@@ -175,8 +175,8 @@ $('#modal').addEventListener('submit',async e=>{
       const kind=fields.get('kind'),file=form.elements.photo.files[0];
       const body={kind,text:fields.get('text'),requestId:form.dataset.requestId};
       if(!body.text.trim()&&!file)throw new Error('Escreva uma mensagem ou adicione uma foto.');
-      if(kind==='event'){body.place=fields.get('place');body.startsAt=new Date(fields.get('startsAt')).toISOString();}
-      if(kind==='notice')body.expiresAt=new Date(fields.get('expiresAt')).toISOString();
+      if(kind==='event'){body.official=fields.has('official');body.place=fields.get('place');body.startsAt=new Date(fields.get('startsAt')).toISOString();}
+      if(kind==='notice'){body.expiresAt=new Date(fields.get('expiresAt')).toISOString();body.readRequired=fields.has('readRequired');}
       if(file){checkPhoto(file);const uri=await readPhoto(file);body.photo={type:file.type,data:uri.split(',')[1]};body.alt=fields.get('alt');}
       if(account?.id!==who||group!==socialFeed.group||!form.isConnected)return;
       await socialRequest(routeGroup(group,'posts'),'POST',body);

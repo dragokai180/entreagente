@@ -86,7 +86,7 @@ function createSocial({ state, updateState, imageDir }) {
   async function handle(req, res, url, auth, send) {
     const route = url.pathname;
     const own = ['/api/feed-activity', '/api/feed-preferences', '/api/feed-activity/read'].includes(route);
-    const match = /^\/api\/communities\/([A-Za-z0-9_-]+)\/(posts|reports)(?:\/([A-Za-z0-9_-]+)(?:\/(photo|like|comments|rsvp|status|report))?)?$/.exec(route);
+    const match = /^\/api\/communities\/([A-Za-z0-9_-]+)\/(posts|reports)(?:\/([A-Za-z0-9_-]+)(?:\/(photo|like|comments|rsvp|status|report|readers|ack))?)?$/.exec(route);
     if (!own && !match) return false;
     const method = req.method;
     const creation = match && match[2] === 'posts' && !match[3] && method === 'POST';
@@ -120,10 +120,19 @@ function createSocial({ state, updateState, imageDir }) {
       send(res, 200, fs.readFileSync(photoPath(post)), post.photoType); return true;
     }
     if (!action && method === 'GET') { send(res, 200, social.present(state, post, actor.id, now)); return true; }
+    if (action === 'readers' && method === 'GET') {
+      if (!manages(group,actor.id)) fail(403, 'A lista pertence à moderação.');
+      if (!post.readRequired) fail(400, 'Este comunicado dispensa confirmação.');
+      const members = group.members.map(id => ({name:state.users.find(u => u.id === id)?.name || 'Participante', read:!!post.readBy?.includes(id)}));
+      send(res,200,{members}); return true;
+    }
     const changed = { ...post };
     let extra = {}, code = 200;
     if (action === 'like' && method === 'PUT') changed.likes = social.setParticipant(post.likes, actor.id, body.active);
-    else if (action === 'rsvp' && method === 'PUT') {
+    else if (action === 'ack' && method === 'PUT') {
+      if (!post.readRequired) fail(400, 'Este comunicado dispensa confirmação.');
+      changed.readBy = social.setParticipant(post.readBy, actor.id, true);
+    } else if (action === 'rsvp' && method === 'PUT') {
       if (post.kind !== 'event' || Date.parse(post.startsAt) <= now) fail(409, 'As confirmações deste evento estão encerradas.');
       changed.attendees = social.setParticipant(post.attendees, actor.id, body.active);
     } else if (action === 'status' && method === 'PUT') {

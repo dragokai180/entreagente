@@ -240,7 +240,7 @@ async function setupProfiles(t) {
     assert.equal((await change(manager, data => data.invitations.push({ id, email: guest.me.email, communityId: groupId, status: 'pending' }))).status, 200);
     assert.equal((await change(guest, data => { data.invitations.find(i => i.id === id).status = 'accepted'; })).status, 200);
   }
-  return { ...server, register, state, change, join, password };
+  return { ...server, folder, register, state, change, join, password };
 }
 
 test('cadastro exige papel e celular e só moderadores criam comunidades', async t => {
@@ -300,6 +300,53 @@ test('feed respeita participação e recebe publicações dos três perfis em or
   assert.equal((await json('/api/me', 'DELETE', { password }, resident.cookie)).status, 200);
   const remaining = (await (await json(route, 'GET', undefined, mod.cookie)).json()).posts;
   assert.deepEqual(remaining.map(p => p.authorRole), ['professional', 'moderator']);
+});
+
+test('morador indica alguém sem conta, reutiliza a indicação e escolhe um perfil cadastrado', async t => {
+  const { json, register, join, change, state } = await setupProfiles(t);
+  const manager = await register('moderator', 'Lia'), resident = await register('resident', 'Bia');
+  const outsider = await register('moderator', 'Nina'), professional = await register('professional', 'Rui');
+  const group = await (await json('/api/communities', 'POST', { name: 'Jardins' }, manager.cookie)).json();
+  const other = await (await json('/api/communities', 'POST', { name: 'Alameda' }, outsider.cookie)).json();
+  await join(manager, resident, group.id);
+  const manual = { id: 'experiencia-001', communityId: group.id, localProfessionalId: 'local-eletricista-001',
+    name: 'Luz do Bairro', category: 'Elétrica', referralPhone: '(21) 98888-0001', referralEmail: 'contato@example.test',
+    service: 'Troca de disjuntor', description: 'Chegou no horário e resolveu o problema.', rating: 5, indication: true, recommend: true };
+  const publish = (user, payload) => json('/api/recommendations', 'POST', payload, user?.cookie);
+  assert.equal((await publish(null, manual)).status, 401);
+  assert.equal((await publish(outsider, manual)).status, 403);
+  for (const invalid of [{ name: ' ' }, { category: '' }, { description: 'Curto' }, { referralEmail: 'incompleto' },
+    { referralPhone: '123' }, { rating: 6 }]) {
+    assert.equal((await publish(resident, { ...manual, ...invalid })).status, 400);
+  }
+  const created = await publish(resident, manual);
+  assert.equal(created.status, 201);
+  const row = await created.json();
+  assert.equal(row.authorId, resident.me.id);
+  assert.equal(row.professionalId, null);
+  assert.equal(row.referralPhone, '21988880001');
+  assert.equal((await publish(resident, manual)).status, 200);
+  const fromManager = await state(manager);
+  assert.equal(fromManager.recommendations.length, 1);
+  assert.equal(fromManager.professionals.some(person => person.name === row.name), false);
+  assert.equal(fromManager.users.some(person => person.name === row.name), false);
+  assert.equal((await state(outsider)).recommendations.length, 0);
+  const second = { ...manual, id: 'experiencia-002', sourceReviewId: row.id, name: 'Rótulo ignorado' };
+  assert.equal((await publish(outsider, { ...second, communityId: other.id })).status, 404);
+  const follow = await (await publish(manager, second)).json();
+  assert.equal(follow.localProfessionalId, row.localProfessionalId);
+  assert.equal(follow.name, row.name); assert.equal(follow.referralEmail, row.referralEmail);
+  const sameName = await (await publish(resident, { ...manual, id: 'experiencia-003', localProfessionalId: 'local-eletricista-002',
+    referralEmail: '', referralPhone: '' })).json();
+  assert.notEqual(sameName.localProfessionalId, row.localProfessionalId);
+  const registered = await (await publish(resident, { ...manual, id: 'experiencia-004', professionalId: professional.me.professionalId })).json();
+  assert.equal(registered.professionalId, professional.me.professionalId);
+  assert.equal(registered.name, professional.me.name); assert.equal(registered.localProfessionalId, undefined);
+  assert.equal((await change(resident, snapshot => {
+    snapshot.recommendations = snapshot.recommendations.filter(r => r.id !== row.id);
+  })).status, 200);
+  const retained = (await state(manager)).recommendations.find(r => r.id === follow.id);
+  assert.equal(retained.localProfessionalId, row.localProfessionalId);
 });
 
 test('link público usa a ficha profissional e exibe somente os dados de apresentação', async t => {
@@ -485,4 +532,192 @@ test('story vence em exatamente 24 horas, aviso perde destaque e o post legado c
     createSocial({state,updateState:fields=>Object.assign(state,fields),imageDir:dir}).prune(now+day);
     assert.equal(fs.existsSync(file),false);assert.deepEqual(state.posts.map(p=>p.id),[notice.id,'legado']);
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('evento oficial usa a moderação do condomínio e mantém o evento dos moradores', async t => {
+  const {mod,resident,create} = await socialFixture(t);
+  const event = {startsAt:new Date(Date.now()+3600000).toISOString(),place:'Pátio',official:true};
+  assert.equal((await create(resident,'event','Feira',event)).status,403);
+  assert.equal((await (await create(mod,'event','Assembleia',event)).json()).official,true);
+  assert.equal((await (await create(resident,'event','Feira',{...event,official:false})).json()).official,false);
+});
+test('leitura é idempotente e a lista nominal pertence à moderação local', async t => {
+  const {mod,resident,outside,prefix,create,call} = await socialFixture(t);
+  const post = await (await create(mod,'notice','Fechamento',{readRequired:true,expiresAt:new Date(Date.now()+3600000).toISOString()})).json();
+  const path = prefix+'/posts/'+post.id;
+  for(let i=0;i<2;i++) assert.equal((await (await call(resident,path+'/ack','PUT',{})).json()).acknowledged,true);
+  assert.equal((await call(resident,path+'/readers')).status,403);
+  assert.equal((await call(outside,path+'/ack','PUT',{})).status,403);
+  const {members}=await (await call(mod,path+'/readers')).json();
+  assert.equal(members.filter(m=>m.read).length,1);
+});
+async function condoFixture(t) {
+  const f=await socialFixture(t);
+  const endpoint='/api/condominiums/'+f.group.id+'/';
+  const get=(u,path)=>f.call(u,endpoint+path);
+  const post=(u,path,body)=>f.call(u,endpoint+path,'POST',body);
+  const ok=async response=>{const r=await response,b=await r.json();assert.equal(r.status,200,JSON.stringify(b));return b;};
+  const future=hours=>new Date(Date.now()+3600000*hours).toISOString();
+  return {...f,get,post,ok,future};
+}
+test('grupos, membros e encontros respeitam o condomínio e permitem nova entrada',async t=>{
+  const {mod,resident,pro,outside,get,post,ok,future,change,group}=await condoFixture(t);
+  const body={name:'Futebol',category:'Esportes',description:'Jogos aos domingos',requestId:'criar-futebol'};
+  const {id}=await ok(post(resident,'activities',body));
+  assert.equal((await ok(post(resident,'activities',body))).id,id);
+  assert.equal((await post(pro,'activities',{...body,name:'Clube'})).status,403);
+  assert.equal((await get(outside,'activities')).status,403);
+  assert.equal((await get(mod,'activity?id='+id)).status,403);
+  await ok(post(mod,'membership',{id,join:true}));
+  await ok(post(resident,'meetings',{id,title:'Treino',place:'Quadra',starts:future(2),ends:future(3)}));
+  assert.equal((await ok(get(mod,'activity?id='+id))).meetings.length,1);
+  await ok(post(mod,'membership',{id,join:false}));
+  assert.equal((await get(mod,'activity?id='+id)).status,403);
+  await change(mod,s=>{const g=s.communities.find(g=>g.id===group.id);g.members=g.members.filter(i=>i!==resident.me.id);});
+  assert.equal((await get(resident,'activities')).status,403);
+  assert.equal((await ok(get(mod,'activities'))).groups[0].total,0);
+});
+test('chat entrega uma única mensagem, protege o atendimento e verifica participação a cada acesso',async t=>{
+ const {resident,mod,pro,post,get,ok}=await condoFixture(t);
+ const {id}=await ok(post(resident,'activities',{name:'Xadrez',category:'Cultura',description:'Partidas'}));
+ await ok(post(mod,'membership',{id,join:true}));
+ const msg={type:'group',id,message:'Hoje às oito',requestId:'enviar-mensagem'};
+ const results=await Promise.all([ok(post(resident,'messages',msg)),ok(post(resident,'messages',msg))]);
+ assert.equal(results[0].seq,results[1].seq);
+ const thread='messages?type=group&id='+id;
+ assert.equal((await ok(get(mod,thread))).messages.length,1);
+ assert.equal((await get(pro,thread)).status,403);
+ await ok(post(mod,'membership',{id,join:false}));assert.equal((await get(mod,thread)).status,403);
+ await ok(post(resident,'messages',{type:'admin',id:resident.me.id,message:'Solicitação particular'}));
+ assert.equal((await ok(get(mod,'chats'))).privateChats[0].id,resident.me.id);
+ const personal='messages?type=admin&id='+resident.me.id;
+ assert.equal((await ok(get(mod,personal))).messages[0].message,'Solicitação particular');
+ assert.equal((await get(pro,personal)).status,403);
+ await ok(post(mod,'messages',{type:'admin',id:resident.me.id,message:'Recebido'}));
+ assert.equal((await ok(get(resident,personal))).messages.length,2);
+});
+test('agenda serializa pedidos concorrentes, exige unidade, permite aprovação, bloqueio e vínculo a encontro',async t=>{
+  const {mod,resident,outside,post,get,ok,future}=await condoFixture(t);
+  const make={name:'Salão',approval:true};assert.equal((await post(resident,'spaces',make)).status,403);
+  const {id:space}=await ok(post(mod,'spaces',make));
+  const starts=future(5),ends=future(7), b={space,starts,ends};
+  assert.equal((await post(resident,'bookings',b)).status,400);
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'a-102'}));
+  assert.equal((await post(resident,'bookings',{...b,unit:'B-101'})).status,403);
+  const {id:aid}=await ok(post(resident,'activities',{name:'Corrida',description:'Corrida semanal',category:'Esportes'}));
+  const {id:meeting}=await ok(post(resident,'meetings',{id:aid,title:'Treino',place:'Clube',starts,ends}));
+  assert.equal((await ok(get(resident,'agenda'))).meetings[0].reservation,null);
+  const responses=await Promise.all([post(resident,'bookings',{...b,meeting}),post(resident,'bookings',{...b,meeting})]);
+  assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);const held=await responses.find(r=>r.status===200).json();
+  assert.equal(held.status,'pending');
+  assert.equal((await post(resident,'booking-action',{id:held.id,action:'approve'})).status,403);
+  await ok(post(mod,'booking-action',{id:held.id,action:'approve'}));
+  assert.equal((await ok(get(resident,'agenda'))).meetings[0].reservation.status,'approved');
+  await ok(post(resident,'booking-action',{id:held.id,action:'cancel'}));
+  const block=await ok(post(mod,'bookings',{...b,block:true}));
+  assert.equal((await post(resident,'bookings',b)).status,409);
+  await ok(post(mod,'booking-action',{id:block.id,action:'cancel'}));
+  assert.equal((await ok(post(mod,'bookings',{...b,unit:'A-102'}))).status,'approved');
+  assert.equal((await get(outside,'agenda')).status,403);
+});
+test('fila por espaço promove em ordem inclusive após recusa e cancelamento',async t=>{
+  const {mod,resident,register,join,group,post,get,ok,future}=await condoFixture(t);
+  const second=await register('resident','Beto');await join(mod,second,group.id);
+  for(const [u,unit] of [[mod,'100'],[resident,'101'],[second,'102']])await ok(post(mod,'units',{uid:u.me.id,unit}));
+  const {id:space}=await ok(post(mod,'spaces',{name:'Churrasqueira',approval:true}));
+  const slot={space,starts:future(10),ends:future(12)};
+  const hold=await ok(post(mod,'bookings',slot));
+  const a=await ok(post(resident,'bookings',{...slot,wait:true}));
+  const b=await ok(post(second,'bookings',{...slot,wait:true}));
+  assert.equal(a.status,'waiting');assert.equal(b.status,'waiting');
+  assert.equal((await ok(get(second,'agenda'))).bookings.find(r=>r.id===b.id).position,2);
+  assert.equal((await post(second,'bookings',{...slot,wait:true})).status,409);
+  await ok(post(mod,'booking-action',{id:hold.id,action:'cancel'}));
+  assert.equal((await ok(get(resident,'agenda'))).bookings.find(r=>r.id===a.id).status,'pending');
+  await ok(post(mod,'booking-action',{id:a.id,action:'deny'}));
+  assert.equal((await ok(get(second,'agenda'))).bookings.find(r=>r.id===b.id).status,'pending');
+});
+test('convites da piscina respeitam período, unidade, lotação, revogação e entrada única',async t=>{
+  const {mod,resident,pro,outside,post,get,ok,future}=await condoFixture(t);
+  await ok(post(mod,'units',{uid:mod.me.id,unit:'101'}));await ok(post(mod,'units',{uid:resident.me.id,unit:'201'}));
+  const s={name:'Manhã',starts:future(-1),ends:future(1),capacity:2,quota:1};
+  const {id:slot}=await ok(post(mod,'pool-slots',s));
+  assert.equal((await post(mod,'pool-slots',s)).status,409);
+  const p={visitor:'Visitante A',slot,requestId:'convite-1'};
+  const pass=await ok(post(resident,'pool-passes',p));
+  assert.equal((await ok(post(resident,'pool-passes',p))).code,pass.code);
+  assert.equal((await post(resident,'pool-passes',{visitor:'Extra',slot})).status,409);
+  assert.equal((await get(outside,'pool')).status,403);
+  assert.equal((await ok(get(pro,'pool'))).passes.length,0);
+  const scan={code:pass.code};assert.equal((await post(resident,'pool-lookup',scan)).status,403);
+  assert.equal((await ok(post(mod,'pool-lookup',scan))).status,'valid');
+  const uses=await Promise.all([post(mod,'pool-admit',scan),post(mod,'pool-admit',scan)]);
+  assert.deepEqual(uses.map(r=>r.status).sort(),[200,409]);
+  const revoked=await ok(post(mod,'pool-passes',{visitor:'Convidada B',unit:'101',slot}));
+  await ok(post(mod,'pool-revoke',{id:revoked.id}));
+  assert.equal((await post(mod,'pool-admit',{code:revoked.code})).status,409);
+  const next=await ok(post(mod,'pool-slots',{...s,name:'Amanhã',starts:future(23),ends:future(25),quota:1,capacity:1}));
+  const early=await ok(post(resident,'pool-passes',{visitor:'Agendado',slot:next.id}));
+  assert.equal((await ok(post(mod,'pool-lookup',{code:early.code}))).status,'scheduled');
+  assert.equal((await post(mod,'pool-admit',{code:early.code})).status,409);
+  assert.equal((await post(mod,'pool-passes',{visitor:'Excedente',slot:next.id,unit:'101'})).status,409);
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'301'}));
+  assert.equal((await ok(post(mod,'pool-lookup',{code:early.code}))).status,'revoked');
+});
+test('portaria delegada por condomínio permite conferência sem acesso ao feed, à agenda ou à lista nominal',async t=>{
+  const {mod,resident,outside,group,post,get,ok,future,call}=await condoFixture(t);
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'A-11'}));
+  const {id:slot}=await ok(post(mod,'pool-slots',{name:'Tarde',starts:future(-1),ends:future(1),capacity:5,quota:2}));
+  const {code}=await ok(post(resident,'pool-passes',{visitor:'Ana',slot}));
+  const permit={identifier:outside.me.email,action:'grant'};
+  assert.equal((await post(resident,'porters',permit)).status,403);
+  await ok(post(mod,'porters',permit));
+  assert.deepEqual((await ok(call(outside,'/api/portaria'))).communities.map(g=>g.id),[group.id]);
+  for(const path of ['pool','agenda','activities','porters','chats'])assert.equal((await get(outside,path)).status,403);
+  assert.equal((await call(outside,'/api/communities/'+group.id+'/posts')).status,403);
+  assert.equal((await ok(post(outside,'pool-lookup',{code}))).visitor,'Ana');
+  assert.equal((await ok(post(outside,'pool-admit',{code}))).status,'used');
+  await ok(post(mod,'porters',{identifier:outside.me.id,action:'revoke'}));
+  assert.equal((await post(outside,'pool-lookup',{code})).status,403);
+  assert.equal((await ok(call(outside,'/api/portaria'))).communities.length,0);
+});
+test('reiniciar preserva o chat, a aprovação da reserva, a delegação e a entrada já registrada',async t=>{
+  const f=await condoFixture(t),{mod,resident,outside,post,ok,future,group}=f;
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'301'}));
+  const {id:space}=await ok(post(mod,'spaces',{name:'Terraço',approval:false}));
+  const reservation=await ok(post(resident,'bookings',{space,starts:future(2),ends:future(3)}));
+  await ok(post(resident,'messages',{type:'admin',id:resident.me.id,message:'Confirmar o horário'}));
+  await ok(post(mod,'porters',{action:'grant',identifier:outside.me.id}));
+  const {id:slot}=await ok(post(mod,'pool-slots',{name:'Piscina',starts:future(-1),ends:future(1),capacity:2,quota:2}));
+  const pass=await ok(post(resident,'pool-passes',{visitor:'Joana',slot}));
+  const unused=await ok(post(resident,'pool-passes',{visitor:'Carlos',slot}));
+  await ok(post(outside,'pool-admit',{code:pass.code}));
+  await f.close();
+  // Simula a reabertura no dia seguinte sem depender da velocidade da máquina.
+  const {DatabaseSync}=require('node:sqlite');
+  const stored=new DatabaseSync(path.join(f.folder,'entreagente-condominio.sqlite'));
+  try{stored.prepare('UPDATE pool_slots SET starts=?,ends=? WHERE id=?').run(future(-24),future(-23),slot);}finally{stored.close();}
+  const restarted=await startServer(f.folder);
+  try{
+    const api=(u,p,m='GET',v)=>restarted.json('/api/condominiums/'+group.id+'/'+p,m,v,u.cookie);
+    assert.equal((await ok(api(resident,'agenda'))).bookings.find(b=>b.id===reservation.id).status,'approved');
+    assert.equal((await ok(api(mod,'messages?type=admin&id='+resident.me.id))).messages[0].message,'Confirmar o horário');
+    assert.equal((await ok(api(outside,'pool-lookup','POST',{code:pass.code}))).status,'used');
+    assert.equal((await ok(api(outside,'pool-lookup','POST',{code:unused.code}))).status,'expired');
+    assert.equal((await api(outside,'pool-admit','POST',{code:unused.code})).status,409);
+  }finally{await restarted.close();}
+});
+test('a fila avança quando a unidade anterior perde o vínculo e os períodos só se sobrepõem em parte',async t=>{
+  const {mod,resident,post,get,ok,future,register,join,group}=await condoFixture(t);
+  const second=await register('resident','Luana');await join(mod,second,group.id);
+  for(const [u,unit] of [[mod,'1'],[resident,'2'],[second,'3']]) await ok(post(mod,'units',{uid:u.me.id,unit}));
+  const {id:space}=await ok(post(mod,'spaces',{name:'Quadra',approval:false}));
+  const times=Array.from({length:6},(_,i)=>future(10+i));
+  await ok(post(mod,'bookings',{space,starts:times[0],ends:times[1]}));
+  const hold=await ok(post(mod,'bookings',{space,starts:times[4],ends:times[5]}));
+  await ok(post(resident,'bookings',{space,starts:times[0],ends:times[3],wait:true}));
+  const next=await ok(post(second,'bookings',{space,starts:times[2],ends:times[5],wait:true}));
+  await ok(post(mod,'booking-action',{id:hold.id,action:'cancel'}));
+  assert.equal((await ok(get(second,'agenda'))).bookings.find(b=>b.id===next.id).status,'waiting');
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'4'}));
+  assert.equal((await ok(get(second,'agenda'))).bookings.find(b=>b.id===next.id).status,'approved');
 });

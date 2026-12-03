@@ -184,7 +184,7 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 .feed-post p{margin:.45rem 0 0;white-space:pre-wrap}.feed-post small{display:block;color:var(--muted)}
 #share-provider{margin:.4rem 0}.provider-details dd{overflow-wrap:anywhere}
 </style>
-<link rel="stylesheet" href="/feed.css">
+<link rel="stylesheet" href="/feed.css"><link rel="stylesheet" href="/condo.css">
 </head>
 <body>
 <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -201,8 +201,8 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 <symbol id="i-tool" viewBox="0 0 24 24"><path d="M21 7a6 6 0 0 1-8 6L5 21l-3-3 8-8a6 6 0 0 1 7-8l-4 4 4 4 4-3Z"/></symbol>
 <symbol id="i-air" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h5a3 3 0 1 1-3 3"/></symbol>
 </defs></svg>
-<header class="topbar"><div class="brand"><span class="brand-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="13" fill="#214bb0"/><path d="M9 21 24 10l15 11v13H26l-8 6v-6H9Z" fill="#fff"/><rect x="19" y="21" width="10" height="9" rx="2" fill="#ffda58"/></svg></span><span>entre<span class="brand-light">agente</span></span></div><div id="account-actions" class="top-actions hidden"><button id="user-name" class="user-name" type="button" title="Editar minha conta"></button><button id="notifications-button" class="icon-button" aria-label="Ver convites" title="Convites">✉<span id="invite-badge" class="badge hidden"></span></button><button id="logout-button" class="text-button">Sair</button></div></header>
-<div id="auth-screen" class="auth-wrap"><section class="panel"><p class="eyebrow">Boas indicações moram perto</p><h1>Entre na sua rede de vizinhos.</h1><p class="muted">Crie uma conta ou entre para compartilhar indicações com sua comunidade.</p><div class="auth-tabs" role="tablist" aria-label="Acesso à conta"><button id="auth-register-tab" type="button" role="tab" aria-selected="true" aria-controls="signup-form">Cadastro</button><button id="auth-login-tab" type="button" role="tab" aria-selected="false" aria-controls="login-form">Login</button></div><form id="signup-form"><div class="field"><label for="signup-name">Nome</label><input id="signup-name" name="name" autocomplete="name" required minlength="2" maxlength="80"></div><div class="field"><label for="signup-email">E-mail</label><input id="signup-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field"><label for="signup-phone">Celular com DDD</label><input id="signup-phone" name="phone" type="tel" autocomplete="tel" placeholder="(21) 99999-9999" maxlength="25" required></div><div class="field"><label for="signup-password">Senha</label><input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><small>Use pelo menos 8 caracteres.</small></div>
+<header class="topbar"><div class="brand"><span class="brand-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="13" fill="#214bb0"/><path d="M9 21 24 10l15 11v13H26l-8 6v-6H9Z" fill="#fff"/><rect x="19" y="21" width="10" height="9" rx="2" fill="#ffda58"/></svg></span><span>entre<span class="brand-light">agente</span></span></div><div id="account-actions" class="top-actions hidden"><button type="button" id="desk-access" class="text-button hidden">Portaria</button><button type="button" class="icon-button" data-dest="activity" title="Notificações" aria-label="Notificações"><span data-icon="bell"></span><span id="activity-count" class="social-count hidden"></span></button><button type="button" class="icon-button" data-dest="hub" title="Meu perfil" aria-label="Meu perfil"><span data-icon="person"></span></button><button id="user-name" class="user-name" type="button" title="Editar minha conta"></button><button id="notifications-button" class="icon-button" aria-label="Ver convites" title="Convites">✉<span id="invite-badge" class="badge hidden"></span></button><button id="logout-button" class="text-button">Sair</button></div></header>
+<div id="auth-screen" class="auth-wrap"><section class="panel"><p class="eyebrow">A rede do seu condomínio</p><h1>Entre na sua rede de vizinhos.</h1><p class="muted">Entre para acompanhar o condomínio, conversar com vizinhos e encontrar serviços.</p><div class="auth-tabs" role="tablist" aria-label="Acesso à conta"><button id="auth-register-tab" type="button" role="tab" aria-selected="true" aria-controls="signup-form">Cadastro</button><button id="auth-login-tab" type="button" role="tab" aria-selected="false" aria-controls="login-form">Login</button></div><form id="signup-form"><div class="field"><label for="signup-name">Nome</label><input id="signup-name" name="name" autocomplete="name" required minlength="2" maxlength="80"></div><div class="field"><label for="signup-email">E-mail</label><input id="signup-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field"><label for="signup-phone">Celular com DDD</label><input id="signup-phone" name="phone" type="tel" autocomplete="tel" placeholder="(21) 99999-9999" maxlength="25" required></div><div class="field"><label for="signup-password">Senha</label><input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><small>Use pelo menos 8 caracteres.</small></div>
 <div class="field">
   <label for="signup-role">Tipo de conta</label>
   <select id="signup-role" name="role" required>
@@ -216,12 +216,13 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 <input id="login-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></div><div class="field"><label for="login-password">Senha</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div><button class="button primary full" type="submit">Entrar</button></form><p id="auth-error" class="form-error hidden" role="alert"></p><p class="muted">Não é necessário confirmar o email neste protótipo.</p></section></div>
 <main id="app-screen" class="hidden">
 <nav id="social-nav" class="social-nav" aria-label="Navegação principal">
-  <button data-dest="home"><span class="nav-symbol" data-icon="home"></span>Feed</button>
-  <button data-dest="professionals"><span class="nav-symbol" data-icon="people"></span>Profissionais</button>
-  <button data-dest="publish"><span class="nav-symbol nav-add" data-icon="plus"></span>Publicar</button>
-  <button data-dest="activity"><span class="nav-symbol" data-icon="bell"></span>Atividade <span id="activity-count" class="social-count hidden"></span></button>
-  <button data-dest="hub"><span class="nav-symbol" data-icon="person"></span>Meu perfil</button>
+  <button data-dest="home"><span class="nav-symbol" data-icon="home"></span>Início</button>
+  <button data-dest="activities"><span class="nav-symbol" data-icon="people"></span>Atividades</button>
+  <button data-dest="chats"><span class="nav-symbol" data-icon="comment"></span>Conversas</button>
+  <button data-dest="agenda"><span class="nav-symbol" data-icon="calendar"></span>Agenda</button>
+  <button data-dest="professionals"><span class="nav-symbol" data-icon="people"></span>Serviços</button>
 </nav>
+<section id="condo-view" class="social-shell hidden"><div class="social-heading"><h1 id="condo-title"></h1><div class="social-picker"><label for="condo-switch">Condomínio</label><select id="condo-switch"></select></div></div><div id="condo-content"></div></section>
 <section id="home-view" class="social-shell">
   <div class="social-heading"><h1>Feed do condomínio</h1>
     <div class="social-picker"><label for="feed-switch">Condomínio</label><select id="feed-switch"></select></div>
@@ -238,6 +239,8 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
       <p id="feed-status" role="status" class="feed-message"></p><div id="feed-list" aria-label="Publicações da comunidade"></div>
     </div>
     <aside class="social-panel community-tools"><h2>Minha comunidade</h2><p id="feed-community"></p>
+      <button type="button" data-official="notice" hidden><span data-icon="bell"></span>Criar comunicado</button>
+      <button type="button" data-official="event" hidden><span data-icon="calendar"></span>Criar evento oficial</button>
       <button type="button" id="direct-members"><span data-icon="people"></span>Participantes</button>
       <button type="button" id="direct-invite"><span data-icon="mail"></span>Convidar participante</button>
       <button type="button" id="direct-reports"><span data-icon="flag"></span>Denúncias do feed</button>
@@ -272,8 +275,16 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 <button class="button secondary full" type="button" id="home-members">Gerenciar participantes</button><button class="button secondary full" type="button" id="hub-reports">Denúncias do feed</button></div><div id="create-controls" class="subsection stack hidden"><button id="create-button" class="button secondary full">Criar nova comunidade</button></div></div>
 </section>
 <section id="recommendations-view" class="hidden"><div class="page-head"><div><button id="back-home" class="text-button">← Início</button><p class="eyebrow" id="community-eyebrow"></p></div><div class="page-head-actions"><button id="residents-button" class="button secondary">Residentes</button><button id="invite-button" class="button secondary hidden">Convidar</button><button id="recommend-button" class="button primary">Indicar profissional</button></div></div><nav id="professional-nav" class="professional-nav" aria-label="Profissionais"><div class="sidebar-brand"><span class="brand-icon"><svg aria-hidden="true"><use href="#i-home"/></svg></span><span>entre<span class="brand-light">agente</span><small>CONFIANÇA QUE MORA PERTO</small></span></div><p class="sidebar-label">SUA COMUNIDADE</p><div id="sidebar-community-name" class="sidebar-community"></div><p class="sidebar-label sidebar-nav-label">COMUNIDADE</p><button type="button" data-pro-view="explorar"><svg aria-hidden="true"><use href="#i-grid"/></svg>Encontrar profissionais</button><button type="button" data-pro-view="indicacoes"><svg aria-hidden="true"><use href="#i-users"/></svg>Minhas indicações <span id="mine-count" class="nav-count">0</span></button><button type="button" data-pro-view="salvos"><svg aria-hidden="true"><use href="#i-heart"/></svg>Profissionais salvos <span id="saved-count" class="nav-count">0</span></button></nav><div class="search-area"><div class="search-field"><svg class="search-icon" aria-hidden="true"><use href="#i-search"/></svg><input id="search-input" class="search" type="search" placeholder="Qual serviço você está procurando?" aria-label="Buscar por nome, categoria ou serviço"><span class="search-hint">Nome ou serviço</span></div></div><div id="category-buttons" class="categories" role="group" aria-label="Categorias de serviço"></div><select id="category-filter" class="hidden" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option><option>Elétrica</option><option>Hidráulica</option><option>Limpeza</option><option>Pintura</option><option>Reparos</option><option>Climatização</option></select><div class="results-toolbar"><div><h2 id="results-heading">Profissionais da comunidade</h2><span id="results-count" class="muted"></span></div><label class="sort-label">Ordenar por <select id="sort-pros" aria-label="Ordenar profissionais"><option value="recommended">Mais recomendações</option><option value="rating">Melhor avaliação</option><option value="name">Nome de A a Z</option></select></label></div><div id="recommendations-list" class="professional-grid"></div><p class="bottom-note">ⓘ As indicações refletem experiências dos moradores. Não representam credenciamento ou garantia do condomínio.</p></section>
-<section id="catalog-view" class="hidden"><div class="page-head"><div><button id="catalog-back" class="text-button">← Indicações</button><p class="eyebrow">Profissionais cadastrados</p><h2>Quem você deseja indicar?</h2></div></div><div class="search-field"><svg class="search-icon" aria-hidden="true"><use href="#i-search"/></svg><input id="catalog-search" class="search" type="search" placeholder="Buscar profissional ou serviço" aria-label="Buscar profissionais cadastrados"></div><div id="catalog-list" class="catalog-list"></div></section>
+<section id="catalog-view" class="hidden" aria-labelledby="catalog-title">
+  <div class="page-head"><div><button id="catalog-back" class="text-button" type="button">← Indicações</button>
+    <h2 id="catalog-title">Escolher profissional</h2></div>
+    <button id="catalog-new" class="button primary" type="button">Indicar alguém fora da lista</button></div>
+  <div class="search-field"><svg class="search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="catalog-search" class="search" type="search" placeholder="Buscar por nome ou serviço" aria-label="Buscar profissional"></div>
+  <div id="catalog-list" class="catalog-list"></div>
+</section>
 </main>
+<dialog id="condo-dialog" class="dialog" aria-labelledby="condo-dialog-title"><div class="dialog-head"><h2 id="condo-dialog-title"></h2><button type="button" id="condo-close" aria-label="Fechar">×</button></div><form id="condo-form"><div id="condo-fields"></div><p id="condo-error" role="alert"></p><div class="condo-dialog-actions"><button id="condo-submit" class="button primary" type="submit">Salvar</button></div></form></dialog>
 <dialog id="modal" class="dialog"><div class="dialog-head"><h2 id="modal-title"></h2><button id="close-modal" type="button" aria-label="Fechar">×</button></div><div id="modal-body"></div></dialog><div id="toast" class="toast hidden" role="status"></div>
 <script>
 const $=selector=>document.querySelector(selector);
@@ -295,10 +306,26 @@ const isModerator=c=>!!c&&moderators(c).includes(data.currentUserId);
 const canDeleteProfessional=c=>isCreator(c)||isModerator(c);
 const canExpel=(c,phone)=>!!c&&c.members.includes(phone)&&phone!==c.creatorId&&phone!==data.currentUserId&&(isCreator(c)||(isModerator(c)&&!moderators(c).includes(phone)));
 const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
-const savedKey=group=>group.communityId+':'+(group.professionalId||normalize(group.name));
+const savedKey=group=>group.communityId+':'+(group.professionalId || group.localProfessionalId || normalize(group.name));
 const isSaved=group=>(data.savedByUser?.[data.currentUserId]||[]).includes(savedKey(group));
 const isMine=group=>group.rows.some(row=>row.indication!==false&&(row.authorId?row.authorId===data.currentUserId:normalize(row.author)===normalize(user()?.name)));
-function groups(communityId){const map=new Map();for(const row of data.recommendations.filter(x=>x.communityId===communityId)){const professional=(data.professionals||[]).find(x=>x.id===row.professionalId),k=row.professionalId?'id:'+row.professionalId:'legacy:'+normalize(row.name);if(!map.has(k))map.set(k,{id:row.professionalId||row.id,professionalId:row.professionalId||null,name:professional?.name||row.name,communityId,category:professional?.category||row.category||row.service,contact:professional?.contact||row.contact||'',about:professional?.about||'',rows:[]});const group=map.get(k);group.rows.push(row)}return [...map.values()]}
+function groups(communityId) {
+  const records = new Map();
+  for (const row of data.recommendations.filter(item => item.communityId === communityId)) {
+    const profile = row.professionalId && data.professionals.find(item => item.id === row.professionalId);
+    const key = row.professionalId ? 'id:' + row.professionalId
+      : row.localProfessionalId ? 'local:' + row.localProfessionalId : 'legacy:' + normalize(row.name);
+    if (!records.has(key)) records.set(key, {
+      id: row.professionalId || row.localProfessionalId || row.id, professionalId: row.professionalId || null,
+      localProfessionalId: row.localProfessionalId || null, name: profile?.name || row.name, communityId,
+      category: profile?.category || row.category || row.service, about: profile?.about || '',
+      contact: profile?.contact || row.contact || '', email: profile?.email || row.referralEmail || '',
+      phone: profile?.phone || row.referralPhone || '', rows: []
+    });
+    records.get(key).rows.push(row);
+  }
+  return [...records.values()];
+}
 function groupById(id){const c=selected();return c&&groups(c.id).find(x=>x.id===id||x.rows.some(row=>row.id===id))}
 const recommenders=group=>new Set(group.rows.filter(x=>x.recommend!==false).map(x=>x.authorId||x.author)).size;
 const average=group=>{const rows=group.rows.filter(x=>Number(x.rating)>0);return rows.length?rows.reduce((sum,x)=>sum+Number(x.rating),0)/rows.length:0};
@@ -359,6 +386,7 @@ async function pollServer(){
     account = current;
     serverBase = remote;
     applyShared(remote);
+    window.Condo?.poll();
     if(screen === 'home') void loadFeed();
     void loadActivity();
   } catch { /* Os dados locais continuam disponíveis até a conexão voltar. */ }
@@ -407,6 +435,8 @@ function refresh() {
   $('#auth-screen').classList.toggle('hidden', !!u);
   $('#app-screen').classList.toggle('hidden', !u);
   $('#account-actions').classList.toggle('hidden', !u);
+  window.refreshDeskAccess?.(account?.id);
+  window.Condo?.sync(u ? selected() : null);
   if (!u) { updateSocialNavigation(null); selectFeed(null); return; }
   renderProviderHome();
   $('#user-name').textContent = u.name;
@@ -451,12 +481,35 @@ function renderRecommendations(community){
     return '<article class="professional-card"><div class="card-top"><span class="avatar" aria-hidden="true">'+safe(initials(group.name))+'</span><div class="card-identity"><h3>'+safe(group.name)+'</h3><p class="card-trade">'+safe(group.category)+'</p></div><div class="card-actions"><button class="profile-button" data-profile="'+safe(group.id)+'">Ver perfil</button><button class="save-button '+(isSaved(group)?'saved':'')+'" data-save="'+safe(group.id)+'" aria-label="'+(isSaved(group)?'Remover dos salvos: ':'Salvar profissional: ')+safe(group.name)+'" aria-pressed="'+isSaved(group)+'">'+icon('heart')+'</button></div></div><div class="card-rating"><span class="star">★</span><strong>'+(score?score.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—')+'</strong><small>('+group.rows.length+(group.rows.length===1?' avaliação':' avaliações')+')</small></div><div class="card-tags">'+[...new Set(group.rows.map(x=>x.service))].slice(0,3).map(x=>'<span class="tag">'+safe(x)+'</span>').join('')+'</div><div class="recommend-line">'+icon('users')+'<strong>'+count+(count===1?' morador recomenda':' moradores recomendam')+'</strong></div><p class="review-preview">“'+safe(first.description)+'”</p></article>';
   }).join(''):'<div class="empty"><h3>'+(showSaved?'Nenhum profissional salvo':showMine?'Você ainda não indicou profissionais':term||category?'Nenhum profissional encontrado':'Ainda não há indicações')+'</h3><p class="muted">'+(showSaved?'Use o coração em um perfil para encontrá-lo depois.':showMine?'Compartilhe um profissional que fez um bom trabalho para você.':term||category?'Tente buscar outro nome, serviço ou categoria.':'Se um profissional fez um bom trabalho para você, compartilhe a experiência com seus vizinhos.')+'</p>'+(!showSaved&&!term&&!category?'<button class="button primary" id="empty-recommend-button">Indicar profissional</button>':'')+'</div>';
 }
-function renderCatalog(){
-  const term=normalize($('#catalog-search').value);
-  const professionals=(data.professionals||[]).filter(x=>!term||normalize([x.name,x.category,x.about].join(' ')).includes(term)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
-  $('#catalog-list').innerHTML=professionals.length?professionals.map(x=>'<article class="catalog-card"><span class="avatar" aria-hidden="true">'+safe(initials(x.name))+'</span><div><h3>'+safe(x.name)+'</h3><p class="muted">'+safe(x.category)+'</p><p>'+safe(x.about)+'</p></div><button class="button primary" data-select-professional="'+safe(x.id)+'">Registrar experiência</button></article>').join(''):'<div class="empty"><h3>'+(term?'Nenhum profissional encontrado':'Ainda não há profissionais cadastrados')+'</h3><p class="muted">'+(term?'Tente outra busca.':'Profissionais podem criar uma conta pela página de cadastro.')+'</p></div>';
+function renderCatalog() {
+  const community = selected();
+  if (!community) return;
+  const registered = data.professionals.map(person => ({
+    id: person.id, name: person.name, category: person.category, detail: person.about, label: 'Perfil cadastrado'
+  }));
+  const local = groups(community.id).filter(group => !group.professionalId).map(group => ({
+    id: group.id, name: group.name, category: group.category,
+    detail: [...new Set(group.rows.map(row => row.service))].join(' · '), label: 'Indicado nesta comunidade'
+  }));
+  const term = normalize($('#catalog-search').value);
+  const matches = [...registered, ...local].filter(person =>
+    normalize([person.name, person.category, person.detail].join(' ')).includes(term)
+  ).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  $('#catalog-list').innerHTML = matches.map(person =>
+    '<article class="catalog-card"><span class="avatar" aria-hidden="true">' + safe(initials(person.name)) + '</span><div><h3>' +
+    safe(person.name) + '</h3><p class="muted">' + safe(person.category) + ' · ' + person.label + '</p><p>' +
+    safe(person.detail) + '</p></div><button class="button secondary" data-select-professional="' + safe(person.id) +
+    '">Indicar profissional</button></article>'
+  ).join('') || '<p class="empty">Nenhum profissional encontrado. Use “Indicar alguém fora da lista” para incluir sua indicação.</p>';
 }
-function showCatalog(){if(!selected())return;screen='catalog';$('#catalog-search').value='';refresh()}
+function showCatalog(term = '') {
+  if (!selected()) return;
+  if ($('#modal').open) closeModal();
+  screen = 'catalog';
+  $('#catalog-search').value = term;
+  refresh();
+  $('#catalog-search').focus();
+}
 function profileBody(group){
   const score=average(group),count=recommenders(group);
   const services=[...new Set(group.rows.map(x=>x.service))].slice(0,3).map(x=>'<span class="tag">'+safe(x)+'</span>').join('');
@@ -470,18 +523,67 @@ function profileBody(group){
 function openProfile(id){const group=groupById(id);if(!group)return;profileId=group.id;modal('Perfil do profissional',profileBody(group))}
 function showContact(id){
   const group=groupById(id);if(!group)return;
-  const professional=data.professionals.find(item=>item.id===group.professionalId) || {};
-  const legacy=!professional.phone && group.contact ? '<div><dt>Contato anterior</dt><dd>'+safe(group.contact)+'</dd></div>' : '';
-  modal('Contato do profissional','<h3>'+safe(group.name)+'</h3><dl class="provider-details"><div><dt>E-mail</dt><dd>'+safe(professional.email||'Não informado')+'</dd></div><div><dt>Celular</dt><dd>'+safe(professional.phone||'Não informado')+'</dd></div>'+legacy+'</dl><button class="button primary" data-profile="'+safe(group.id)+'">Voltar ao perfil</button>');
+  const extra = !group.phone && group.contact && group.contact !== group.email
+    ? '<div><dt>Outro contato</dt><dd>' + safe(group.contact) + '</dd></div>' : '';
+  modal('Contato do profissional', '<h3>' + safe(group.name) + '</h3><dl class="provider-details"><div><dt>E-mail</dt><dd>' +
+    safe(group.email || 'Não informado') + '</dd></div><div><dt>Celular</dt><dd>' + safe(group.phone || 'Não informado') +
+    '</dd></div>' + extra + '</dl><button class="button primary" data-profile="' + safe(group.id) + '">Voltar ao perfil</button>');
 }
-function experienceForm(professional,group){
-  formRating=0;
-  const target=group?' data-id="'+safe(group.id)+'"':' data-professional-id="'+safe(professional.id)+'"';
-  const cancel=group?'data-profile="'+safe(group.id)+'"':'data-back-catalog';
-  modal('Compartilhe sua experiência','<p class="muted">Experiência com '+safe(professional.name)+' em '+safe(selected().name)+'.</p><form id="review-form"'+target+'><div class="field"><label for="review-service">Qual serviço foi realizado? *</label><input id="review-service" required maxlength="80" placeholder="Ex.: instalação de ventilador"></div><fieldset class="field" style="border:0;padding:0"><legend>Sua avaliação *</legend><div class="rating-picker" role="group" aria-label="Escolher nota de 1 a 5">'+[1,2,3,4,5].map(x=>'<button type="button" data-rating="'+x+'" aria-label="'+x+(x===1?' estrela':' estrelas')+'" aria-pressed="false">★</button>').join('')+'</div><small id="rating-value">Selecione uma nota</small></fieldset><div class="field"><label for="review-description">Como foi sua experiência? *</label><textarea id="review-description" required minlength="10" maxlength="600" placeholder="Conte como foi o atendimento e o resultado do serviço."></textarea><small>De 10 a 600 caracteres. Evite dados pessoais no relato.</small></div><div class="field"><label for="experience-image">Imagem da experiência (opcional)</label><input id="experience-image" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG ou WebP, até 2 MB. A imagem ficará visível para a comunidade.</small></div><label class="check-row"><input id="review-recommend" type="checkbox" checked>Recomendo este profissional para meus vizinhos.</label><p id="form-error" class="form-error hidden" role="alert"></p><div class="dialog-actions"><button class="button secondary" type="button" '+cancel+'>Cancelar</button><button class="button primary" type="submit">Publicar experiência</button></div></form>');
+function newReferralFields(name) {
+  const options = categories.map(category => '<option>' + safe(category) + '</option>').join('');
+  return '<div class="field"><label for="referral-name">Nome do profissional ou da empresa *</label>' +
+    '<input id="referral-name" required minlength="2" maxlength="80" value="' + safe(name) + '"></div>' +
+    '<div class="field"><label for="referral-category">Categoria *</label><select id="referral-category" required>' +
+    '<option value="">Selecione a categoria</option>' + options + '</select></div>' +
+    '<div class="field"><label for="referral-phone">Celular profissional (opcional)</label>' +
+    '<input id="referral-phone" type="tel" maxlength="25" placeholder="(21) 99999-9999"></div>' +
+    '<div class="field"><label for="referral-email">E-mail profissional (opcional)</label>' +
+    '<input id="referral-email" type="email" maxlength="254"><small>Os contatos informados ficam visíveis para os participantes deste condomínio.</small></div>';
 }
-function showReviewForm(id){const group=groupById(id);if(group)experienceForm(group,group)}
-function showCatalogReviewForm(id){const professional=(data.professionals||[]).find(x=>x.id===id);if(professional)experienceForm(professional,null)}
+function experienceForm(professional, group, fromCatalog = false, initialName = '') {
+  const community = selected();
+  if (!community) return;
+  formRating = 0;
+  const isNew = !professional;
+  const target = isNew ? ' data-new-professional' : group ? ' data-id="' + safe(group.id) + '"'
+    : ' data-professional-id="' + safe(professional.id) + '"';
+  const cancel = fromCatalog ? 'data-back-catalog' : group ? 'data-profile="' + safe(group.id) + '"' : 'data-close';
+  const heading = isNew ? 'Indicar profissional' : 'Compartilhe sua experiência';
+  const intro = isNew
+    ? '<p class="muted">Sua indicação ficará disponível em ' + safe(community.name) + '.</p>' +
+      '<button class="text-button" type="button" data-pick-existing>Escolher profissional já cadastrado ou indicado</button>'
+    : '<p class="muted">Experiência com ' + safe(professional.name) + ' em ' + safe(community.name) + '.</p>';
+  const stars = [1,2,3,4,5].map(score => '<button type="button" data-rating="' + score + '" aria-label="' +
+    score + (score === 1 ? ' estrela' : ' estrelas') + '" aria-pressed="false">★</button>').join('');
+  modal(heading, intro + '<form id="review-form" data-community="' + safe(community.id) + '" data-actor="' +
+    safe(data.currentUserId) + '" data-indication="' + (isNew || fromCatalog) + '"' + target + '>' +
+    (isNew ? newReferralFields(initialName) : '') +
+    '<div class="field"><label for="review-service">Qual serviço foi realizado? *</label>' +
+    '<input id="review-service" required minlength="3" maxlength="80" placeholder="Ex.: instalação de ventilador"></div>' +
+    '<fieldset class="field" style="border:0;padding:0"><legend>Sua avaliação *</legend>' +
+    '<div class="rating-picker" role="group" aria-label="Escolher nota de 1 a 5">' + stars +
+    '</div><small id="rating-value">Selecione uma nota</small></fieldset>' +
+    '<div class="field"><label for="review-description">Como foi sua experiência? *</label>' +
+    '<textarea id="review-description" required minlength="10" maxlength="600"></textarea></div>' +
+    '<div class="field"><label for="experience-image">Imagem da experiência (opcional)</label>' +
+    '<input id="experience-image" type="file" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG ou WebP, até 2 MB.</small></div>' +
+    '<label class="check-row"><input id="review-recommend" type="checkbox" checked>Recomendo este profissional para meus vizinhos.</label>' +
+    '<p id="form-error" class="form-error hidden" role="alert"></p><div class="dialog-actions">' +
+    '<button class="button secondary" type="button" ' + cancel + '>Cancelar</button>' +
+    '<button class="button primary" type="submit">' + (isNew || fromCatalog ? 'Publicar indicação' : 'Publicar experiência') + '</button></div></form>');
+  const form = $('#review-form');
+  form.dataset.reviewId = uid();
+  if (isNew) { form.dataset.localProfessionalId = 'local-' + uid(); $('#referral-name').focus(); }
+}
+function showReviewForm(id) {
+  const group = groupById(id);
+  if (group) experienceForm(group, group);
+}
+function showCatalogReviewForm(id) {
+  const professional = data.professionals.find(person => person.id === id);
+  const group = professional ? null : groupById(id);
+  if (professional || group) experienceForm(professional || group, group, true);
+}
 function showReportForm(id){const group=groupById(id);if(!group)return;modal('Reportar uma informação','<p class="muted">Simulação do fluxo de moderação. As regras de análise ainda serão definidas.</p><form id="report-form"><div class="field"><label for="report-reason">Motivo *</label><select id="report-reason" required><option value="">Selecione</option><option>Contato incorreto</option><option>Profissional duplicado</option><option>Conteúdo inadequado</option><option>Contestação de avaliação</option><option>Outro</option></select></div><div class="field"><label for="report-description">Detalhes *</label><textarea id="report-description" required minlength="10" maxlength="600"></textarea></div><div class="dialog-actions"><button class="button secondary" type="button" data-profile="'+safe(group.id)+'">Cancelar</button><button class="button primary" type="submit">Registrar na demonstração</button></div></form>')}
 function showAuthTab(which){const registration=which==='register';$('#signup-form').classList.toggle('hidden',!registration);$('#login-form').classList.toggle('hidden',registration);$('#auth-register-tab').setAttribute('aria-selected',String(registration));$('#auth-login-tab').setAttribute('aria-selected',String(!registration));$('#auth-error').classList.add('hidden')}
 function authError(message){$('#auth-error').textContent=message;$('#auth-error').classList.remove('hidden')}
@@ -593,11 +695,12 @@ function confirmExpel(id){const c=selected(),u=data.users.find(x=>x.id===id);if(
 function confirmDeleteProfessional(id){const c=selected(),group=groupById(id);if(!canDeleteProfessional(c)||!group)return;modal('Excluir profissional','<p class="muted">Excluir '+safe(group.name)+' e todas as experiências dele nesta comunidade? Esta ação não pode ser desfeita no mockup.</p><div class="dialog-actions"><button class="button secondary" data-profile="'+safe(group.id)+'">Cancelar</button><button class="button danger" data-confirm-delete-professional="'+safe(group.id)+'">Excluir profissional</button></div>')}
 function confirmDeleteExperience(id){const c=selected(),row=data.recommendations.find(x=>x.id===id&&x.communityId===c?.id&&x.authorId===data.currentUserId);if(!row)return;modal('Excluir minha experiência','<p class="muted">Excluir sua experiência com '+safe(row.name)+'? Ela deixará de aparecer para a comunidade.</p><div class="dialog-actions"><button class="button secondary" data-profile="'+safe(row.professionalId||row.id)+'">Cancelar</button><button class="button danger" data-confirm-delete-experience="'+safe(row.id)+'">Excluir experiência</button></div>')}
 $('#invite-button').addEventListener('click',()=>{const c=selected();if(!(isCreator(c)||isModerator(c)))return;modal('Convidar participante','<p class="muted">O convite aparecerá nas notificações da conta cadastrada com este email.</p><form id="invite-form"><div class="field"><label for="invite-email">E-mail do participante</label><input id="invite-email" type="email" autocomplete="email" required placeholder="vizinho@exemplo.com"></div><div class="dialog-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button primary" type="submit">Enviar convite</button></div></form>')});
-$('#recommend-button').addEventListener('click',showCatalog);
+$('#recommend-button').addEventListener('click', () => experienceForm(null, null));
+$('#catalog-new').addEventListener('click', () => experienceForm(null, null, true, $('#catalog-search').value.trim()));
 $('#catalog-back').addEventListener('click',()=>{screen='recommendations';refresh()});
 $('#catalog-search').addEventListener('input',renderCatalog);
 $('#catalog-list').addEventListener('click',e=>{const button=e.target.closest('button');if(button?.dataset.selectProfessional)showCatalogReviewForm(button.dataset.selectProfessional)});
-$('#recommendations-list').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.id==='empty-recommend-button')showCatalog();if(button.dataset.profile)openProfile(button.dataset.profile);if(button.dataset.save)toggleSave(button.dataset.save)});
+$('#recommendations-list').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.id==='empty-recommend-button')experienceForm(null,null);if(button.dataset.profile)openProfile(button.dataset.profile);if(button.dataset.save)toggleSave(button.dataset.save)});
 $('#search-input').addEventListener('input',e=>{searchText=e.target.value;const c=selected();if(c)renderRecommendations(c)});
 $('#category-filter').addEventListener('change',()=>{const c=selected();if(c)renderRecommendations(c)});
 $('#sort-pros').addEventListener('change',()=>{const c=selected();if(c)renderRecommendations(c)});
@@ -611,7 +714,8 @@ $('#modal').addEventListener('click',e=>{
   if(button.hasAttribute('data-close')){closeModal();return}
   if(button.hasAttribute('data-account-back')){showAccountForm();return}
   if(button.hasAttribute('data-delete-account')){confirmDeleteAccount();return}
-  if(button.hasAttribute('data-back-catalog')){closeModal();screen='catalog';refresh();return}
+  if(button.hasAttribute('data-pick-existing')){showCatalog($('#referral-name').value.trim());return}
+  if(button.hasAttribute('data-back-catalog')){showCatalog($('#catalog-search').value);return}
   if(button.hasAttribute('data-show-residents')){showResidents();return}
   if(button.dataset.profile){openProfile(button.dataset.profile);return}
   if(button.dataset.save){toggleSave(button.dataset.save);return}
@@ -624,7 +728,7 @@ $('#modal').addEventListener('click',e=>{
     if(!row){toast('Você só pode excluir a sua experiência.');return}
     const oldGroup=groupById(row.id);
     data.recommendations=data.recommendations.filter(x=>x.id!==row.id);
-    const remaining=oldGroup&&groups(c.id).find(x=>x.professionalId?x.professionalId===oldGroup.professionalId:normalize(x.name)===normalize(oldGroup.name));
+    const remaining = oldGroup && groups(c.id).find(item => savedKey(item) === savedKey(oldGroup));
     if(!remaining&&oldGroup)for(const keys of Object.values(data.savedByUser||{})){const index=keys.indexOf(savedKey(oldGroup));if(index>=0)keys.splice(index,1)}
     save();refresh();if(remaining)openProfile(remaining.id);else{profileId=null;closeModal()}toast('Experiência excluída.');return;
   }
@@ -632,7 +736,8 @@ $('#modal').addEventListener('click',e=>{
   if(button.dataset.confirmDeleteProfessional){
     const c=selected(),group=groupById(button.dataset.confirmDeleteProfessional);
     if(!canDeleteProfessional(c)||!group){toast('Você não pode excluir este profissional.');return}
-    data.recommendations=data.recommendations.filter(row=>row.communityId!==c.id||(group.professionalId?row.professionalId!==group.professionalId:normalize(row.name)!==normalize(group.name)));
+    const reviewIds = new Set(group.rows.map(row => row.id));
+    data.recommendations = data.recommendations.filter(row => !reviewIds.has(row.id));
     for(const keys of Object.values(data.savedByUser||{})){const index=keys.indexOf(savedKey(group));if(index>=0)keys.splice(index,1)}
     profileId=null;save();closeModal();refresh();toast('Profissional excluído da comunidade.');return;
   }
@@ -697,34 +802,70 @@ $('#modal').addEventListener('submit',async e=>{
     data.invitations.push({id:uid(),communityId:c.id,email,sender:user().name,senderId:data.currentUserId,status:'pending'});closeModal();toast('Convite criado.');
   }
   if(form.id==='review-form'){
-    const c=selected();if(!c)return;
-    const error=$('#form-error');
-    if(!formRating){error.textContent='Selecione uma nota de 1 a 5 estrelas.';error.classList.remove('hidden');return}
-    const group=form.dataset.id?groupById(form.dataset.id):null;
-    const professional=group||(data.professionals||[]).find(x=>x.id===form.dataset.professionalId);
-    if(!professional){error.textContent='Profissional não encontrado.';error.classList.remove('hidden');return}
-    const service=$('#review-service').value.trim();
-    const description=$('#review-description').value.trim();
-    if(service.length<3||description.length<10){error.textContent='Informe o serviço e conte sua experiência com pelo menos 10 caracteres.';error.classList.remove('hidden');return}
-    const image=$('#experience-image').files[0];
-    let imageId=null;
-    if(image){
-      if(!['image/jpeg','image/png','image/webp'].includes(image.type)||image.size>2_000_000){error.textContent='Escolha uma imagem JPG, PNG ou WebP de até 2 MB.';error.classList.remove('hidden');return}
-      if(!serverEnabled){error.textContent='Abra o aplicativo pelo servidor para enviar uma imagem.';error.classList.remove('hidden');return}
-      const submit=form.querySelector('[type="submit"]');submit.disabled=true;
-      try{
-        const response=await fetch('/api/images',{method:'POST',headers:{'Content-Type':image.type},body:image});
-        const result=await response.json();
-        if(!response.ok)throw new Error(result.error||'Falha ao enviar imagem');
-        imageId=result.id;
-      }catch(cause){error.textContent=cause.message||'Falha ao enviar imagem.';error.classList.remove('hidden');submit.disabled=false;return}
+    const community = selected(), error = $('#form-error'), submit = form.querySelector('[type="submit"]');
+    const current = () => form.isConnected && $('#modal').open && data.currentUserId === form.dataset.actor &&
+      selected()?.id === form.dataset.community;
+    const reject = message => { error.textContent = message; error.classList.remove('hidden'); };
+    if (!community || !current()) { reject('Abra novamente a indicação no condomínio desejado.'); return; }
+    if (submit.disabled) return;
+    if (!formRating) { reject('Selecione uma nota de 1 a 5 estrelas.'); return; }
+    const group = form.dataset.id ? groupById(form.dataset.id) : null;
+    const isNew = form.hasAttribute('data-new-professional');
+    let professional = group || data.professionals.find(person => person.id === form.dataset.professionalId);
+    if (isNew) {
+      const name = $('#referral-name').value.trim(), category = $('#referral-category').value;
+      const phone = $('#referral-phone').value.trim(), email = $('#referral-email').value.trim();
+      if (name.length < 2 || !categories.includes(category)) { reject('Informe o nome e a categoria do profissional.'); return; }
+      if (phone && (!/^\+?[\d() .-]+$/.test(phone) || !/^\d{10,15}$/.test(phone.replace(/\D/g, '')))) {
+        reject('Informe um celular com DDD ou deixe o campo em branco.'); return;
+      }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { reject('Confira o e-mail profissional.'); return; }
+      professional = { name, category, phone, email, localProfessionalId: form.dataset.localProfessionalId };
     }
-    const professionalId=group?.professionalId||professional.id;
-    data.recommendations.unshift({id:uid(),professionalId,communityId:c.id,name:professional.name,category:professional.category,service,rating:formRating,description,contact:professional.contact,author:user().name,authorId:data.currentUserId,recommend:$('#review-recommend').checked,indication:!group,imageId});
-    screen='recommendations';save();refresh();
-    const fresh=groups(c.id).find(x=>x.professionalId===professionalId||(!x.professionalId&&normalize(x.name)===normalize(professional.name)));
-    if(fresh)openProfile(fresh.id);else closeModal();
-    toast('Experiência publicada.');return;
+    if (!professional) { reject('Este profissional está indisponível. Selecione-o novamente.'); return; }
+    const service = $('#review-service').value.trim(), description = $('#review-description').value.trim();
+    if (service.length < 3 || description.length < 10) { reject('Informe o serviço e conte sua experiência em pelo menos 10 caracteres.'); return; }
+    const image = $('#experience-image').files[0];
+    if (image && (!['image/jpeg','image/png','image/webp'].includes(image.type) || image.size > 2_000_000)) {
+      reject('Escolha uma imagem JPG, PNG ou WebP de até 2 MB.'); return;
+    }
+    const payload = {
+      id: form.dataset.reviewId, communityId: community.id, service, rating: formRating, description,
+      recommend: $('#review-recommend').checked, indication: form.dataset.indication === 'true'
+    };
+    if (isNew) Object.assign(payload, { localProfessionalId: professional.localProfessionalId, name: professional.name,
+      category: professional.category, referralPhone: professional.phone, referralEmail: professional.email });
+    else if (group && !group.professionalId) payload.sourceReviewId = group.rows[0].id;
+    else payload.professionalId = group?.professionalId || professional.id;
+    submit.disabled = true;
+    try {
+      if (image) {
+        if (form.uploadedFile !== image) {
+          const response = await fetch('/api/images', {method:'POST', headers:{'Content-Type':image.type}, body:image});
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Falha ao enviar imagem.');
+          form.uploadedFile = image; form.dataset.imageId = result.id;
+        }
+        payload.imageId = form.dataset.imageId;
+      }
+      if (!current()) return;
+      const published = await authRequest('/api/recommendations', 'POST', payload);
+      if (!current()) return;
+      for (const snapshot of [data, serverBase]) {
+        if (snapshot && !snapshot.recommendations.some(row => row.id === published.id)) {
+          snapshot.recommendations.unshift(sharedCopy(published));
+        }
+      }
+      if (published.indication) {
+        showSaved = false; searchText = ''; $('#search-input').value = ''; $('#category-filter').value = '';
+      }
+      screen = 'recommendations';
+      refresh(); openProfile(published.id);
+      toast(published.indication ? 'Indicação publicada na comunidade.' : 'Experiência publicada.');
+    } catch (cause) {
+      if (current()) { reject(cause.message || 'Não foi possível publicar.'); submit.disabled = false; }
+    }
+    return;
   }
   if(form.id==='report-form'){closeModal();toast('Relato simulado registrado. Nenhuma denúncia foi enviada.')}
   save();refresh();
@@ -732,6 +873,12 @@ $('#modal').addEventListener('submit',async e=>{
 </script>
 <script src="/community-feed.js"></script>
 <script src="/social-dialogs.js"></script>
+<script src="/condo-ui.js"></script>
+<script src="/activity-ui.js"></script>
+<script src="/chat-ui.js"></script>
+<script src="/booking-ui.js"></script>
+<script src="/pool-ui.js"></script>
+<script src="/desk-ui.js"></script>
 </body></html>
 
 

@@ -1,0 +1,16 @@
+#condo-view{max-width:1050px;margin:0 auto;color:var(--feed-ink)}
+#condo-content{display:grid;gap:14px;margin-top:20px}
+#condo-content>h2,#condo-content h3{margin:5px 0 0}
+.condo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px;align-items:start}
+.condo-card,.condo-empty{margin:0;border:1px solid var(--feed-edge);border-radius:14px;background:white;padding:18px;overflow-wrap:anywhere;min-width:0}
+.condo-card h2{font-size:1.12rem;margin:0 0 7px}.condo-card p{margin:6px 0;white-space:pre-line}.condo-card small{color:var(--feed-text)}
+.condo-tools,.condo-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.condo-actions{margin-top:10px}.condo-tools{justify-content:space-between}.condo-tools .field{margin:0}
+.condo-actions button,.condo-tools button{width:auto}.condo-empty{color:var(--feed-text)}
+#condo-dialog{width:min(94vw,540px);max-height:88vh;overflow:auto}.condo-dialog-actions{display:flex;justify-content:flex-end}
+#condo-error:not(:empty){color:#9f2838}.community-tools button[hidden]{display:none}
+.top-actions [data-dest]{position:relative}.top-actions .social-count{position:absolute;top:-5px;right:-3px}
+@media(max-width:600px){#condo-view .social-heading{align-items:start}.condo-card{padding:14px}.condo-tools{align-items:end}.top-actions button{min-height:40px}}
+#chat-log{max-height:50vh;min-height:100px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:12px 0}
+.chat-message{max-width:85%;align-self:flex-start;border-radius:12px;padding:8px 12px;background:#f0f3f8}
+.chat-message.mine{align-self:flex-end;background:#e8eeff}.chat-message header{font-size:.76rem}.chat-message p{margin:3px 0;white-space:pre-wrap}
+.chat-compose{display:grid;gap:8px;margin-top:8px}.chat-compose textarea{width:100%;padding:10px;border:1px solid var(--feed-edge);border-radius:8px;font:inherit}.chat-compose button{justify-self:end}.chat-compose small{color:#942836}
