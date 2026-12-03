@@ -189,7 +189,7 @@ $('#feed-filter').addEventListener('change',renderFeed);
 $('#add-story').addEventListener('click',()=>showComposer('story'));
 $('#open-composer').addEventListener('click',()=>showComposer());
 $('#open-photo').addEventListener('click',()=>{ showComposer(); $('#composer-photo')?.click(); });
-$('#account-actions').addEventListener('click',e=>{if(e.target.closest('[data-dest="activity"]'))void showActivity();});
+$('#account-actions').addEventListener('click',e=>{if(e.target.closest('[data-dest="activity"]'))void showActivity();if(e.target.closest('[data-dest="hub"]')){screen='hub';refresh();window.scrollTo(0,0);}});
 $('#social-nav').addEventListener('click',e=>{
   const dest=e.target.closest('[data-dest]')?.dataset.dest;
   if (dest==='home') goSocial();

@@ -595,3 +595,27 @@ test('chat entrega uma única mensagem, protege o atendimento e verifica partici
  await ok(post(mod,'messages',{type:'admin',id:resident.me.id,message:'Recebido'}));
  assert.equal((await ok(get(resident,personal))).messages.length,2);
 });
+test('agenda serializa pedidos concorrentes, exige unidade, permite aprovação, bloqueio e vínculo a encontro',async t=>{
+  const {mod,resident,outside,post,get,ok,future}=await condoFixture(t);
+  const make={name:'Salão',approval:true};assert.equal((await post(resident,'spaces',make)).status,403);
+  const {id:space}=await ok(post(mod,'spaces',make));
+  const starts=future(5),ends=future(7), b={space,starts,ends};
+  assert.equal((await post(resident,'bookings',b)).status,400);
+  await ok(post(mod,'units',{uid:resident.me.id,unit:'a-102'}));
+  assert.equal((await post(resident,'bookings',{...b,unit:'B-101'})).status,403);
+  const {id:aid}=await ok(post(resident,'activities',{name:'Corrida',description:'Corrida semanal',category:'Esportes'}));
+  const {id:meeting}=await ok(post(resident,'meetings',{id:aid,title:'Treino',place:'Clube',starts,ends}));
+  assert.equal((await ok(get(resident,'agenda'))).meetings[0].reservation,null);
+  const responses=await Promise.all([post(resident,'bookings',{...b,meeting}),post(resident,'bookings',{...b,meeting})]);
+  assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);const held=await responses.find(r=>r.status===200).json();
+  assert.equal(held.status,'pending');
+  assert.equal((await post(resident,'booking-action',{id:held.id,action:'approve'})).status,403);
+  await ok(post(mod,'booking-action',{id:held.id,action:'approve'}));
+  assert.equal((await ok(get(resident,'agenda'))).meetings[0].reservation.status,'approved');
+  await ok(post(resident,'booking-action',{id:held.id,action:'cancel'}));
+  const block=await ok(post(mod,'bookings',{...b,block:true}));
+  assert.equal((await post(resident,'bookings',b)).status,409);
+  await ok(post(mod,'booking-action',{id:block.id,action:'cancel'}));
+  assert.equal((await ok(post(mod,'bookings',{...b,unit:'A-102'}))).status,'approved');
+  assert.equal((await get(outside,'agenda')).status,403);
+});

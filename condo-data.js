@@ -5,7 +5,8 @@ const { readJson } = require('./http-json');
 const activities = require('./condo-activities');
 
 const chat = require('./condo-chat');
-const modules = [activities,chat];
+const bookings = require('./condo-bookings');
+const modules = [activities,chat,bookings];
 const one = (db, sql, ...args) => db.prepare(sql).get(...args);
 const all = (db, sql, ...args) => db.prepare(sql).all(...args);
 const run = (db, sql, ...args) => db.prepare(sql).run(...args);
