@@ -10,3 +10,7 @@
 #condo-error:not(:empty){color:#9f2838}.community-tools button[hidden]{display:none}
 .top-actions [data-dest]{position:relative}.top-actions .social-count{position:absolute;top:-5px;right:-3px}
 @media(max-width:600px){#condo-view .social-heading{align-items:start}.condo-card{padding:14px}.condo-tools{align-items:end}.top-actions button{min-height:40px}}
+#chat-log{max-height:50vh;min-height:100px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:12px 0}
+.chat-message{max-width:85%;align-self:flex-start;border-radius:12px;padding:8px 12px;background:#f0f3f8}
+.chat-message.mine{align-self:flex-end;background:#e8eeff}.chat-message header{font-size:.76rem}.chat-message p{margin:3px 0;white-space:pre-wrap}
+.chat-compose{display:grid;gap:8px;margin-top:8px}.chat-compose textarea{width:100%;padding:10px;border:1px solid var(--feed-edge);border-radius:8px;font:inherit}.chat-compose button{justify-self:end}.chat-compose small{color:#942836}

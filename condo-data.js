@@ -4,7 +4,8 @@ const { fail, manages, communityForMember } = require('./communities');
 const { readJson } = require('./http-json');
 const activities = require('./condo-activities');
 
-const modules = [activities];
+const chat = require('./condo-chat');
+const modules = [activities,chat];
 const one = (db, sql, ...args) => db.prepare(sql).get(...args);
 const all = (db, sql, ...args) => db.prepare(sql).all(...args);
 const run = (db, sql, ...args) => db.prepare(sql).run(...args);

@@ -51,3 +51,6 @@ Execute `npm test` para verificar cadastro, sessão, perfis, convites, publicaç
 ## Atividades do condomínio
 
 Abra **Atividades** para escolher uma categoria, criar um grupo ou entrar nele. Os participantes podem marcar encontros com data, horário e local. O sino no topo abre as notificações. Os dados de gestão ficam em `entreagente-condominio.sqlite`, na mesma pasta dos dados compartilhados. Execute uma instância do servidor por pasta de dados.
+## Conversas
+
+Em **Conversas**, abra um dos grupos de que participa ou envie uma mensagem privada à administração. O síndico acompanha os atendimentos nesse mesmo lugar. O histórico é persistente e novas mensagens aparecem na atualização automática.

@@ -576,3 +576,22 @@ test('grupos, membros e encontros respeitam o condomínio e permitem nova entrad
   assert.equal((await get(resident,'activities')).status,403);
   assert.equal((await ok(get(mod,'activities'))).groups[0].total,0);
 });
+test('chat entrega uma única mensagem, protege o atendimento e verifica participação a cada acesso',async t=>{
+ const {resident,mod,pro,post,get,ok}=await condoFixture(t);
+ const {id}=await ok(post(resident,'activities',{name:'Xadrez',category:'Cultura',description:'Partidas'}));
+ await ok(post(mod,'membership',{id,join:true}));
+ const msg={type:'group',id,message:'Hoje às oito',requestId:'enviar-mensagem'};
+ const results=await Promise.all([ok(post(resident,'messages',msg)),ok(post(resident,'messages',msg))]);
+ assert.equal(results[0].seq,results[1].seq);
+ const thread='messages?type=group&id='+id;
+ assert.equal((await ok(get(mod,thread))).messages.length,1);
+ assert.equal((await get(pro,thread)).status,403);
+ await ok(post(mod,'membership',{id,join:false}));assert.equal((await get(mod,thread)).status,403);
+ await ok(post(resident,'messages',{type:'admin',id:resident.me.id,message:'Solicitação particular'}));
+ assert.equal((await ok(get(mod,'chats'))).privateChats[0].id,resident.me.id);
+ const personal='messages?type=admin&id='+resident.me.id;
+ assert.equal((await ok(get(mod,personal))).messages[0].message,'Solicitação particular');
+ assert.equal((await get(pro,personal)).status,403);
+ await ok(post(mod,'messages',{type:'admin',id:resident.me.id,message:'Recebido'}));
+ assert.equal((await ok(get(resident,personal))).messages.length,2);
+});
