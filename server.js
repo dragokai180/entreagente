@@ -8,6 +8,7 @@ const { addCommunity, changes, communityForMember, fail, manages, reconcileGroup
 const { createRecommendation } = require('./community-referrals');
 const { publicProfile } = require('./public-profile');
 const { types: imageTypes, validImage } = require('./image-format');
+const { createCondoStore } = require('./condo-data');
 const { createSocial } = require('./social-api');
 
 const host = process.env.HOST || '0.0.0.0';
@@ -44,6 +45,7 @@ function persistState(snapshot = state) {
   const temporary = file + '.tmp';
   fs.writeFileSync(temporary, JSON.stringify(snapshot, null, 2));
   fs.renameSync(temporary, file);
+  condo.syncPeople(snapshot);
 }
 function updateState(fields) {
   persistState({ ...state, ...fields });
@@ -81,6 +83,7 @@ function send(res, status, data, options = {}, type = 'application/json; charset
   res.writeHead(status, { 'Content-Type': contentType, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
   res.end(contentType.startsWith('application/json') ? JSON.stringify(data) : data);
 }
+const condo = createCondoStore(path.join(path.dirname(file),'entreagente-condominio.sqlite'),state);
 const social = createSocial({ state, updateState, imageDir });
 social.prune();
 const expiryTimer = setInterval(() => {
@@ -88,7 +91,7 @@ const expiryTimer = setInterval(() => {
 }, 60_000);
 expiryTimer.unref();
 const auth = createAuth({ file: authFile, state, persistState, cleanupImages, discardFeedPhotos: social.discardPhotos });
-const assets = new Map([['/community-feed.js', 'text/javascript'], ['/social-dialogs.js', 'text/javascript'], ['/feed.css', 'text/css']]);
+const assets = new Map([['/community-feed.js', 'text/javascript'], ['/social-dialogs.js', 'text/javascript'], ['/feed.css', 'text/css'], ['/condo.css','text/css'], ['/condo-ui.js','text/javascript'], ['/activity-ui.js','text/javascript']]);
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/entreagente_mockup.html')) {
@@ -141,6 +144,7 @@ http.createServer(async (req, res) => {
     return;
   }
   try {
+    if (await condo.handle(req, res, url, auth, send)) return;
     if (await social.handle(req, res, url, auth, send)) return;
     if (req.method === 'POST' && url.pathname === '/api/communities') {
       const body = await readJson(req);

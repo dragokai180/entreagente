@@ -33,7 +33,7 @@ function updateSocialNavigation(group) {
   const html = joined().map(g => `<option value="${safe(g.id)}">${safe(g.name)}</option>`).join('') || '<option value="">Nenhuma comunidade</option>';
   if (select.dataset.options !== html) { select.innerHTML = html; select.dataset.options = html; }
   select.value = group?.id || ''; select.disabled = !group;
-  const dest = screen === 'hub' ? 'hub' : screen === 'home' ? 'home' : 'professionals';
+  const dest = screen === 'hub' ? 'hub' : ['recommendations','catalog'].includes(screen) ? 'professionals' : screen;
   for (const button of $('#social-nav').querySelectorAll('[data-dest]')) button.setAttribute('aria-current', button.dataset.dest === dest ? 'page' : 'false');
   const manager = !!group && (isCreator(group) || isModerator(group));
   for (const shortcut of document.querySelectorAll('[data-official]')) shortcut.hidden = !manager;
@@ -189,6 +189,7 @@ $('#feed-filter').addEventListener('change',renderFeed);
 $('#add-story').addEventListener('click',()=>showComposer('story'));
 $('#open-composer').addEventListener('click',()=>showComposer());
 $('#open-photo').addEventListener('click',()=>{ showComposer(); $('#composer-photo')?.click(); });
+$('#account-actions').addEventListener('click',e=>{if(e.target.closest('[data-dest="activity"]'))void showActivity();});
 $('#social-nav').addEventListener('click',e=>{
   const dest=e.target.closest('[data-dest]')?.dataset.dest;
   if (dest==='home') goSocial();

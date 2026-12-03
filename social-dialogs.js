@@ -100,7 +100,7 @@ async function showReports() {
 }
 const topics={ notices:'Avisos oficiais', replies:'Respostas às minhas publicações', services:'Ofertas de serviços' };
 async function showActivity() {
-  socialDialog('Atividade','<div id="activity-box" role="status">Carregando atividade…</div>');
+  socialDialog('Notificações','<div id="activity-box" role="status">Carregando atividade…</div>');
   const box=$('#activity-box'),who=account.id;
   try {
     const result=await socialRequest('/api/feed-activity');

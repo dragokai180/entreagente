@@ -1,6 +1,6 @@
 # entreagente
 
-Rede social para condomínios, com feed por comunidade, indicações de profissionais e moderação. Para executar o projeto, use Node.js 18 ou superior. O servidor usa a biblioteca padrão do Node.js.
+Rede social para condomínios, com feed por comunidade, indicações de profissionais e moderação. Para executar o projeto, use Node.js 22.13 ou superior. O servidor usa a biblioteca padrão do Node.js.
 
 ## Compartilhar entre dispositivos
 
@@ -48,3 +48,6 @@ O cadastro e o login exigem que a página seja aberta pelo servidor; abrir o HTM
 | `server.test.js`, `client.test.js` | Testes de integração, regras de acesso, migração e interface |
 
 Execute `npm test` para verificar cadastro, sessão, perfis, convites, publicações, fotos, interações, notificações, moderação, expiração e migração dos dados anteriores.
+## Atividades do condomínio
+
+Abra **Atividades** para escolher uma categoria, criar um grupo ou entrar nele. Os participantes podem marcar encontros com data, horário e local. O sino no topo abre as notificações. Os dados de gestão ficam em `entreagente-condominio.sqlite`, na mesma pasta dos dados compartilhados. Execute uma instância do servidor por pasta de dados.

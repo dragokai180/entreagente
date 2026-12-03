@@ -550,3 +550,29 @@ test('leitura é idempotente e a lista nominal pertence à moderação local', a
   const {members}=await (await call(mod,path+'/readers')).json();
   assert.equal(members.filter(m=>m.read).length,1);
 });
+async function condoFixture(t) {
+  const f=await socialFixture(t);
+  const endpoint='/api/condominiums/'+f.group.id+'/';
+  const get=(u,path)=>f.call(u,endpoint+path);
+  const post=(u,path,body)=>f.call(u,endpoint+path,'POST',body);
+  const ok=async response=>{const r=await response,b=await r.json();assert.equal(r.status,200,JSON.stringify(b));return b;};
+  const future=hours=>new Date(Date.now()+3600000*hours).toISOString();
+  return {...f,get,post,ok,future};
+}
+test('grupos, membros e encontros respeitam o condomínio e permitem nova entrada',async t=>{
+  const {mod,resident,pro,outside,get,post,ok,future,change,group}=await condoFixture(t);
+  const body={name:'Futebol',category:'Esportes',description:'Jogos aos domingos',requestId:'criar-futebol'};
+  const {id}=await ok(post(resident,'activities',body));
+  assert.equal((await ok(post(resident,'activities',body))).id,id);
+  assert.equal((await post(pro,'activities',{...body,name:'Clube'})).status,403);
+  assert.equal((await get(outside,'activities')).status,403);
+  assert.equal((await get(mod,'activity?id='+id)).status,403);
+  await ok(post(mod,'membership',{id,join:true}));
+  await ok(post(resident,'meetings',{id,title:'Treino',place:'Quadra',starts:future(2),ends:future(3)}));
+  assert.equal((await ok(get(mod,'activity?id='+id))).meetings.length,1);
+  await ok(post(mod,'membership',{id,join:false}));
+  assert.equal((await get(mod,'activity?id='+id)).status,403);
+  await change(mod,s=>{const g=s.communities.find(g=>g.id===group.id);g.members=g.members.filter(i=>i!==resident.me.id);});
+  assert.equal((await get(resident,'activities')).status,403);
+  assert.equal((await ok(get(mod,'activities'))).groups[0].total,0);
+});
