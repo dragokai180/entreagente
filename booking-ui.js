@@ -1,15 +1,16 @@
 (() => {
   const {button,input,select,card,empty,when,iso,form,esc} = Condo;
-  const labels={approved:'Confirmada',pending:'Aguardando aprovação',blocked:'Bloqueio de manutenção',cancelled:'Cancelada',denied:'Recusada'};
+  const labels={waiting:'Na fila de espera',expired:'Espera encerrada',approved:'Confirmada',pending:'Aguardando aprovação',blocked:'Bloqueio de manutenção',cancelled:'Cancelada',denied:'Recusada'};
   function localInput(v){const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
   function bookingForm(c,id,block) {
     const d=c.data, space=d.spaces.find(s=>s.id===id);
     const units=!block && d.admin ? select('unit','Unidade',d.units.map(u=>[u,u])) : '';
+    const wait=block?'':'<label class="check-row"><input name="wait" type="checkbox"> Entrar na fila de espera se o horário estiver ocupado</label>';
     const linked=!block&&d.meetings.length?select('meeting','Vincular a encontro',[['','Reserva avulsa'],...d.meetings.filter(m=>!m.reservation).map(m=>[m.id,m.title])]).replace('required',''):'';
-    form(c,(block?'Bloquear ':'Reservar ')+space.name,units+linked+input('starts','Início','datetime-local')+input('ends','Término','datetime-local'),
+    form(c,(block?'Bloquear ':'Reservar ')+space.name,units+linked+input('starts','Início','datetime-local')+input('ends','Término','datetime-local')+wait,
       block?'Bloquear período':'Solicitar reserva',async(v,requestId)=>{
         const m=d.meetings.find(m=>m.id===v.meeting);
-        const result=await c.api('bookings','POST',{space:id,unit:v.unit,meeting:v.meeting,starts:m?m.starts:iso(v.starts),ends:m?m.ends:iso(v.ends),block,requestId});
+        const result=await c.api('bookings','POST',{space:id,wait:v.wait==='on',unit:v.unit,meeting:v.meeting,starts:m?m.starts:iso(v.starts),ends:m?m.ends:iso(v.ends),block,requestId});
         if(c.current())toast(labels[result.status] || 'Reserva registrada.');
       });
     const picker=$('#cf-meeting');
@@ -21,9 +22,9 @@
   function bookingCard(d,b) {
     const space=d.spaces.find(s=>s.id===b.space);
     let actions='';
-    if(b.managed && ['pending','approved','blocked'].includes(b.status))actions+=button('cancel',b.status==='blocked'?'Liberar período':'Cancelar',b.id);
+    if(b.managed && ['pending','approved','blocked','waiting'].includes(b.status))actions+=button('cancel',b.status==='blocked'?'Liberar período':'Cancelar',b.id);
     if(d.admin&&b.status==='pending')actions+=button('approve','Aprovar',b.id,true)+button('deny','Recusar',b.id);
-    const body='<p>'+when(b.starts)+' até '+when(b.ends)+'</p><small>'+esc(labels[b.status])+(b.unit?' · '+esc(b.unit):'')+'</small>';
+    const body='<p>'+when(b.starts)+' até '+when(b.ends)+'</p><small>'+esc(labels[b.status])+(b.position?' · Posição '+b.position:'')+(b.promoted?' · Vaga liberada pela fila':'')+(b.unit?' · '+esc(b.unit):'')+'</small>';
     return card(space.name,body,actions);
   }
   Condo.register('agenda',{

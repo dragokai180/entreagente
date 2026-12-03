@@ -619,3 +619,20 @@ test('agenda serializa pedidos concorrentes, exige unidade, permite aprovação,
   assert.equal((await ok(post(mod,'bookings',{...b,unit:'A-102'}))).status,'approved');
   assert.equal((await get(outside,'agenda')).status,403);
 });
+test('fila por espaço promove em ordem inclusive após recusa e cancelamento',async t=>{
+  const {mod,resident,register,join,group,post,get,ok,future}=await condoFixture(t);
+  const second=await register('resident','Beto');await join(mod,second,group.id);
+  for(const [u,unit] of [[mod,'100'],[resident,'101'],[second,'102']])await ok(post(mod,'units',{uid:u.me.id,unit}));
+  const {id:space}=await ok(post(mod,'spaces',{name:'Churrasqueira',approval:true}));
+  const slot={space,starts:future(10),ends:future(12)};
+  const hold=await ok(post(mod,'bookings',slot));
+  const a=await ok(post(resident,'bookings',{...slot,wait:true}));
+  const b=await ok(post(second,'bookings',{...slot,wait:true}));
+  assert.equal(a.status,'waiting');assert.equal(b.status,'waiting');
+  assert.equal((await ok(get(second,'agenda'))).bookings.find(r=>r.id===b.id).position,2);
+  assert.equal((await post(second,'bookings',{...slot,wait:true})).status,409);
+  await ok(post(mod,'booking-action',{id:hold.id,action:'cancel'}));
+  assert.equal((await ok(get(resident,'agenda'))).bookings.find(r=>r.id===a.id).status,'pending');
+  await ok(post(mod,'booking-action',{id:a.id,action:'deny'}));
+  assert.equal((await ok(get(second,'agenda'))).bookings.find(r=>r.id===b.id).status,'pending');
+});

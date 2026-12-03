@@ -8,6 +8,7 @@ const schema = `
  CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY,space TEXT NOT NULL REFERENCES spaces ON DELETE CASCADE,
    unit TEXT,owner TEXT NOT NULL,starts TEXT NOT NULL,ends TEXT NOT NULL,status TEXT NOT NULL,
    meeting TEXT REFERENCES activity_meetings ON DELETE SET NULL);
+ CREATE TABLE IF NOT EXISTS booking_promotions(booking TEXT PRIMARY KEY REFERENCES bookings ON DELETE CASCADE, promoted TEXT NOT NULL);
  CREATE INDEX IF NOT EXISTS bookings_calendar ON bookings(space,starts,ends,status);`;
 const active = "('approved','pending','blocked')";
 function bookingUnit(c,input) {
@@ -41,6 +42,22 @@ function spaceFor(c,id) {
 function overlaps(c,space,starts,ends) {
   return c.one('SELECT 1 FROM bookings WHERE space=? AND starts<? AND ends>? AND status IN '+active,space,ends,starts);
 }
+function olderWaiting(c,space,starts,ends,position=Number.MAX_SAFE_INTEGER) {
+  return c.one(`SELECT count(*) AS total FROM bookings b JOIN spaces s ON b.space=s.id
+    WHERE b.space=? AND b.status='waiting' AND b.starts>? AND b.starts<? AND b.ends>? AND b.rowid<?
+    AND EXISTS(SELECT 1 FROM unit_members u WHERE u.gid=s.gid AND u.unit=b.unit)`,
+    space,c.now,ends,starts,position).total;
+}
+function promote(c,space) {
+  const queue=c.all(`SELECT b.*,b.rowid AS position,s.approval FROM bookings b JOIN spaces s ON s.id=b.space
+    WHERE b.space=? AND b.status='waiting' AND b.starts>? ORDER BY b.rowid`,space,c.now);
+  for(const b of queue){
+    if(!c.one('SELECT 1 FROM unit_members WHERE gid=? AND unit=?',c.gid,b.unit)) continue;
+    if(overlaps(c,space,b.starts,b.ends) || olderWaiting(c,space,b.starts,b.ends,b.position)) continue;
+    c.run('UPDATE bookings SET status=? WHERE id=?',b.approval?'pending':'approved',b.id);
+    c.run('INSERT INTO booking_promotions VALUES(?,?)',b.id,c.now);
+  }
+}
 function period(c) {
   const starts=c.date(c.body.starts),ends=c.date(c.body.ends);
   if(starts<=c.now || ends<=starts)c.fail(400,'Escolha um período futuro e um término após o início.');
@@ -58,8 +75,10 @@ function createBooking(c) {
       if(!m)c.fail(404,'Encontro indisponível.');member(c,m.aid);
       if(blocked || m.starts!==starts || m.ends!==ends)c.fail(400,'Use o mesmo período do encontro.');
     }
-    if(overlaps(c,space.id,starts,ends))c.fail(409,'Este espaço já está ocupado neste período.');
-    const status=blocked?'blocked':space.approval&&!c.admin?'pending':'approved';
+    const occupied=overlaps(c,space.id,starts,ends) || (!blocked && olderWaiting(c,space.id,starts,ends));
+    if(occupied && (blocked || c.body.wait!==true))c.fail(409,'Horário ocupado. Se desejar, marque a opção de fila de espera.');
+    if(occupied && c.one("SELECT id FROM bookings WHERE space=? AND starts=? AND ends=? AND unit=? AND status IN ('waiting','approved','pending')",space.id,starts,ends,unit))c.fail(409,'Sua unidade já tem uma solicitação para este horário.');
+    const status=occupied?'waiting':blocked?'blocked':space.approval&&!c.admin?'pending':'approved';
     const id=c.id();
     c.run('INSERT INTO bookings VALUES(?,?,?,?,?,?,?,?)',id,space.id,unit,c.actor.id,starts,ends,status,meeting);
     return {id,status};
@@ -74,16 +93,17 @@ function changeBooking(c) {
   if(!c.admin && bookingUnit(c)!==b.unit)c.fail(403,'Esta reserva pertence a outra unidade.');
   const status={approve:'approved',deny:'denied',cancel:'cancelled'}[action];
   if(b.status===status)return {id:b.id,status};
-  if(b.ends<=c.now || (action==='cancel'?!['approved','pending','blocked'].includes(b.status):b.status!=='pending'))c.fail(409,'Esta reserva já mudou de situação.');
+  if(b.ends<=c.now || (action==='cancel'?!['approved','pending','blocked','waiting'].includes(b.status):b.status!=='pending'))c.fail(409,'Esta reserva já mudou de situação.');
   c.run('UPDATE bookings SET status=? WHERE id=?',status,b.id);
+  if(status==='cancelled' || status==='denied') promote(c,b.space);
   return {id:b.id,status};
 }
 function agenda(c) {
   const own=c.one('SELECT unit FROM unit_members WHERE gid=? AND uid=?',c.gid,c.actor.id)?.unit || null;
   const spaces=c.all('SELECT id,name,approval FROM spaces WHERE gid=? ORDER BY name',c.gid);
-  const bookings=c.all(`SELECT b.id,b.space,b.starts,b.ends,b.unit,b.status,b.meeting FROM bookings b JOIN spaces s ON s.id=b.space
+  const bookings=c.all(`SELECT b.id,b.rowid AS ordinal,b.space,b.starts,b.ends,b.unit,b.status,b.meeting,p.promoted FROM bookings b JOIN spaces s ON s.id=b.space LEFT JOIN booking_promotions p ON p.booking=b.id
     WHERE s.gid=? AND b.ends>? ORDER BY b.starts,b.rowid`,c.gid,c.now).filter(b=>c.admin || (own && b.unit===own) || ['pending','approved','blocked'].includes(b.status))
-    .map(b=>({...b,unit:c.admin || b.unit===own?b.unit:null,managed:c.admin || !!own && b.unit===own,meeting:undefined}));
+    .map(b=>({...b,ordinal:undefined,status:b.status==='waiting' && b.starts<=c.now?'expired':b.status,position:b.status==='waiting'&&b.starts>c.now?1+olderWaiting(c,b.space,b.starts,b.ends,b.ordinal):null,unit:c.admin || b.unit===own?b.unit:null,managed:c.admin || !!own && b.unit===own,meeting:undefined}));
   const meetings=c.all(`SELECT m.id,m.title,m.starts,m.ends,m.place,a.name AS activity FROM activity_meetings m
     JOIN activity_groups a ON a.id=m.aid JOIN activity_members am ON am.aid=a.id
     WHERE a.gid=? AND am.uid=? AND m.ends>? ORDER BY m.starts`,c.gid,c.actor.id,c.now).map(m=>{
