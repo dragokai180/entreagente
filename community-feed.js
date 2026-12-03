@@ -1,6 +1,6 @@
 const roleNames = { resident: 'Morador', professional: 'Prestador de serviços', moderator: 'Moderador de condomínio' };
 const roleLabel = role => roleNames[role] || 'Participante';
-const feedKinds = { post: 'Publicação', request: 'Pedido de indicação', notice: 'Aviso oficial', service: 'Serviço', found: 'Achado', donation: 'Doação', trade: 'Troca', event: 'Evento', story: 'Story' };
+const feedKinds = { post: 'Publicação', request: 'Pedido de indicação', notice: 'Comunicado oficial', service: 'Serviço', found: 'Achado', donation: 'Doação', trade: 'Troca', event: 'Evento', story: 'Story' };
 const itemStates = { open: 'Em aberto', returned: 'Devolvido', reserved: 'Reservado', delivered: 'Entregue' };
 const choicesFor = { found: ['open', 'returned'], donation: ['open', 'reserved', 'delivered'], trade: ['open', 'reserved', 'delivered'] };
 const socialIcons = { home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z', people:'M15 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15a4 4 0 0 1 3 4v2', plus:'M12 4v16 M4 12h16', bell:'M4 17h16c-2-2-2-4-2-8a6 6 0 0 0-12 0c0 4 0 6-2 8z M10 20a2 2 0 0 0 4 0', person:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M3 21a9 7 0 0 1 18 0', photo:'M3 6h4l2-3h6l2 3h4v14H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0', mail:'M3 5h18v14H3z M3 6l9 7 9-7', flag:'M5 21V3 M5 4c5-4 9 4 15 0v10c-6 4-10-4-15 0', heart:'M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-3 4 0 7 8 14 8-7 11-10 8-14z', comment:'M21 11a8 8 0 0 1-8 8H8l-5 3 1-6a8 8 0 1 1 17-5z', calendar:'M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18', link:'M9 15l6-6 M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 5 0 M16 7l1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-5 0' };
@@ -36,6 +36,7 @@ function updateSocialNavigation(group) {
   const dest = screen === 'hub' ? 'hub' : screen === 'home' ? 'home' : 'professionals';
   for (const button of $('#social-nav').querySelectorAll('[data-dest]')) button.setAttribute('aria-current', button.dataset.dest === dest ? 'page' : 'false');
   const manager = !!group && (isCreator(group) || isModerator(group));
+  for (const shortcut of document.querySelectorAll('[data-official]')) shortcut.hidden = !manager;
   $('#direct-members').classList.toggle('hidden', !group);
   $('#direct-invite').classList.toggle('hidden', !manager);
   $('#direct-reports').classList.toggle('hidden', !manager);
@@ -62,7 +63,7 @@ function actionButton(action, id, label, iconName, attrs='') {
 }
 function card(post) {
   const id = safe(post.id);
-  const tag = post.pinned ? 'Aviso fixado' : feedKinds[post.kind] || 'Publicação';
+  const tag = post.official ? 'Evento oficial' : post.pinned ? 'Comunicado fixado' : feedKinds[post.kind] || 'Publicação';
   const status = post.status ? ` <span class="post-state">${safe(itemStates[post.status])}</span>` : '';
   const image = post.photoUrl ? `<img class="post-photo" src="${safe(post.photoUrl)}" alt="${safe(post.alt || 'Foto de ' + post.authorName)}" loading="lazy">` : '';
   const provider = post.professional ? actionButton('profile',post.professional.id,'Ver perfil','person') : '';
@@ -171,6 +172,10 @@ for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = glyph(
 $('#share-provider').addEventListener('click',()=>void copyProfileLink(account?.professionalId));
 $('#home-members').addEventListener('click',showResidents);
 $('#home-invite').addEventListener('click',()=>$('#invite-button').click());
+for (const shortcut of document.querySelectorAll('[data-official]')) shortcut.addEventListener('click', () => {
+  showComposer(shortcut.dataset.official);
+  if ($('#composer-official')) $('#composer-official').checked = true;
+});
 $('#direct-members').addEventListener('click',showResidents);
 $('#direct-invite').addEventListener('click',()=>$('#invite-button').click());
 $('#direct-inbox').addEventListener('click',showInvitations);

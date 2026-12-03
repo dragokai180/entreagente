@@ -533,3 +533,10 @@ test('story vence em exatamente 24 horas, aviso perde destaque e o post legado c
     assert.equal(fs.existsSync(file),false);assert.deepEqual(state.posts.map(p=>p.id),[notice.id,'legado']);
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('evento oficial usa a moderação do condomínio e mantém o evento dos moradores', async t => {
+  const {mod,resident,create} = await socialFixture(t);
+  const event = {startsAt:new Date(Date.now()+3600000).toISOString(),place:'Pátio',official:true};
+  assert.equal((await create(resident,'event','Feira',event)).status,403);
+  assert.equal((await (await create(mod,'event','Assembleia',event)).json()).official,true);
+  assert.equal((await (await create(resident,'event','Feira',{...event,official:false})).json()).official,false);
+});

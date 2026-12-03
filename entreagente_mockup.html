@@ -216,7 +216,7 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
 <input id="login-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></div><div class="field"><label for="login-password">Senha</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div><button class="button primary full" type="submit">Entrar</button></form><p id="auth-error" class="form-error hidden" role="alert"></p><p class="muted">Não é necessário confirmar o email neste protótipo.</p></section></div>
 <main id="app-screen" class="hidden">
 <nav id="social-nav" class="social-nav" aria-label="Navegação principal">
-  <button data-dest="home"><span class="nav-symbol" data-icon="home"></span>Feed</button>
+  <button data-dest="home"><span class="nav-symbol" data-icon="home"></span>Início</button>
   <button data-dest="professionals"><span class="nav-symbol" data-icon="people"></span>Serviços</button>
   <button data-dest="publish"><span class="nav-symbol nav-add" data-icon="plus"></span>Publicar</button>
   <button data-dest="activity"><span class="nav-symbol" data-icon="bell"></span>Atividade <span id="activity-count" class="social-count hidden"></span></button>
@@ -238,6 +238,8 @@ main,#app-screen.recommendations-layout{width:min(100%,960px);max-width:960px;ma
       <p id="feed-status" role="status" class="feed-message"></p><div id="feed-list" aria-label="Publicações da comunidade"></div>
     </div>
     <aside class="social-panel community-tools"><h2>Minha comunidade</h2><p id="feed-community"></p>
+      <button type="button" data-official="notice" hidden><span data-icon="bell"></span>Criar comunicado</button>
+      <button type="button" data-official="event" hidden><span data-icon="calendar"></span>Criar evento oficial</button>
       <button type="button" id="direct-members"><span data-icon="people"></span>Participantes</button>
       <button type="button" id="direct-invite"><span data-icon="mail"></span>Convidar participante</button>
       <button type="button" id="direct-reports"><span data-icon="flag"></span>Denúncias do feed</button>

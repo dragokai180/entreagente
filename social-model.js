@@ -38,6 +38,8 @@ function createPost(state, group, actor, body, now = Date.now()) {
   const kind = body.kind ?? 'post';
   if (!kinds.has(kind)) fail(400, 'Tipo de publicação inválido.');
   if (kind === 'notice' && !manages(group, actor.id)) fail(403, 'Avisos oficiais são publicados pela moderação desta comunidade.');
+  const official = kind === 'event' && body.official === true;
+  if (official && !manages(group, actor.id)) fail(403, 'Apenas a moderação pode criar um evento oficial.');
   const profile = kind === 'service' && state.professionals.find(p => p.ownerId === actor.id);
   if (kind === 'service' && (!profile || actor.role !== 'professional')) fail(403, 'Esta publicação exige um perfil profissional.');
   const key = requestId(body.requestId);
@@ -47,7 +49,7 @@ function createPost(state, group, actor, body, now = Date.now()) {
   const alt = photo ? trimmed(body.alt, 180, false) : '';
   const place = kind === 'event' ? trimmed(body.place, 100) : '';
   // A data informada e o conteúdo identificam uma repetição mesmo se o evento já começou.
-  const stamp = createHash('sha256').update(JSON.stringify([kind, text, alt, place, kind === 'notice' ? body.expiresAt : null, kind === 'event' ? body.startsAt : null, photo?.type])).update(photo?.buffer || '').digest('hex');
+  const stamp = createHash('sha256').update(JSON.stringify([kind, text, alt, place, kind === 'notice' ? body.expiresAt : null, kind === 'event' ? body.startsAt : null, photo?.type, ...(official ? ['official'] : [])])).update(photo?.buffer || '').digest('hex');
   const previous = state.posts.find(p => p.authorId === actor.id && p.communityId === group.id && p.requestId === key);
   if (previous) {
     if (previous.fingerprint ? previous.fingerprint !== stamp : (kind !== 'post' || photo || text !== previous.text)) fail(409, 'Este envio já foi usado com outro conteúdo.');
@@ -58,7 +60,7 @@ function createPost(state, group, actor, body, now = Date.now()) {
     kind, text, createdAt: new Date(now).toISOString() };
   if (kind === 'story') post.expiresAt = new Date(now + day).toISOString();
   if (kind === 'notice') post.expiresAt = future(body.expiresAt, now);
-  if (kind === 'event') Object.assign(post, { startsAt: future(body.startsAt, now), place });
+  if (kind === 'event') Object.assign(post, { startsAt: future(body.startsAt, now), place, official });
   if (kind === 'service') post.professionalId = profile.id;
   if (Object.hasOwn(statuses, kind)) post.status = 'open';
   if (photo) Object.assign(post, { photoType: photo.type, alt });
@@ -76,7 +78,7 @@ function profileCard(state, id) {
 function present(state, post, who, now) {
   const likes = post.likes || [], attendees = post.attendees || [];
   return { id: post.id, kind: post.kind || 'post', text: post.text, createdAt: post.createdAt, ...author(state, post.authorId),
-    mine: post.authorId === who, pinned: pinned(post, now), expiresAt: post.expiresAt, startsAt: post.startsAt, place: post.place, status: post.status,
+    mine: post.authorId === who, official: post.official === true, pinned: pinned(post, now), expiresAt: post.expiresAt, startsAt: post.startsAt, place: post.place, status: post.status,
     professional: profileCard(state, post.professionalId), liked: likes.includes(who), likeCount: likes.length,
     attending: attendees.includes(who), attendeeCount: attendees.length,
     photoUrl: post.photoType ? '/api/communities/' + encodeURIComponent(post.communityId) + '/posts/' + post.id + '/photo' : undefined, alt: post.alt,
