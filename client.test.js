@@ -78,6 +78,28 @@ test('botão Indicar abre o formulário e a lista reúne cadastrados e indicaç�
   assert.equal(groups.find(g => g.localProfessionalId === 'local-1').rows.length, 2);
 });
 
+test('diretório mostra o prestador do condomínio antes da primeira avaliação e mantém uma única ficha depois dela', () => {
+  const source = html.slice(html.indexOf('function groups(communityId)'), html.indexOf('function groupById('));
+  const directory = new Function('data', 'id', source + 'return groups(id);');
+  const data = {
+    communities: [{id:'jardins', members:['rui']}, {id:'praia', members:['bia']}],
+    professionals: [
+      {id:'ficha-rui', ownerId:'rui', name:'Rui', category:'Reparos', about:'Montagem de armários'},
+      {id:'ficha-bia', ownerId:'bia', name:'Bia', category:'Pintura'}
+    ],
+    recommendations:[]
+  };
+  const [profile] = directory(data, 'jardins');
+  assert.equal(profile.professionalId, 'ficha-rui');
+  assert.deepEqual(profile.rows, []);
+  data.recommendations.push({id:'r1', communityId:'jardins', professionalId:'ficha-rui', rating:5});
+  const reviewed = directory(data, 'jardins');
+  assert.equal(reviewed.length, 1);
+  assert.equal(reviewed[0].id, profile.id);
+  assert.equal(reviewed[0].rows[0].rating, 5);
+  assert.deepEqual(directory(data, 'praia').map(row => row.id), ['ficha-bia']);
+});
+
 test('formulário envia a indicação e só abre a ficha após a confirmação do servidor', async () => {
   const start = html.indexOf("  if(form.id==='review-form'){"), end = html.indexOf("  if(form.id==='report-form')", start);
   assert.ok(start >= 0 && end > start);

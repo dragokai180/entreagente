@@ -1,4 +1,4 @@
-/* Página inicial e navegação compartilhada da rede do condomínio. */
+/* Diretório de prestadores e navegação compartilhada do condomínio. */
 :root{--feed-ink:#142b48;--feed-text:#42536a;--feed-blue:#244faa;--feed-edge:#d6dfed;--feed-paper:#fff;--feed-sky:#edf3ff;--feed-yellow:#ffda58}
 .social-sr{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .social-nav{position:sticky;top:0;z-index:8;background:var(--feed-paper);display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--feed-edge);padding:0 0 12px;margin-bottom:24px}
@@ -16,7 +16,7 @@
 .social-heading{margin:0 0 20px;flex-wrap:wrap}
 .social-heading h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.05;letter-spacing:-.045em;color:var(--feed-ink);margin:0}
 .social-picker{display:flex;align-items:center;gap:8px}.social-picker label{font-size:.8rem;font-weight:700;color:var(--feed-text)}
-.social-shell select,.social-form select,.post-select{max-width:100%;min-height:42px;font:inherit;color:var(--feed-ink);background:white;border:1px solid var(--feed-edge);border-radius:10px;padding:6px 9px}
+.social-shell select,.social-picker select,.social-form select,.post-select{min-width:0;max-width:100%;min-height:42px;font:inherit;color:var(--feed-ink);background:white;border:1px solid var(--feed-edge);border-radius:10px;padding:6px 9px}
 .social-picker select{max-width:min(240px,75vw)}.filter-label select{font-size:.85rem;padding:5px 8px}
 .social-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,245px);gap:22px;align-items:start}
 .social-panel,.social-post,.feed-message:not(:empty){background:var(--feed-paper);border:1px solid var(--feed-edge);border-radius:16px}
@@ -62,6 +62,61 @@
   .social-count{position:absolute;top:0;right:10%}.social-columns{grid-template-columns:minmax(0,1fr);gap:14px}
   .community-tools{position:static}.social-heading{gap:10px;margin-bottom:14px}.social-picker{width:100%;justify-content:space-between}
   .social-picker select{flex:1}.social-panel{padding:14px}.compose-bar{padding:10px}.post-top{padding-inline:13px}.post-body{padding-inline:13px}
-  #professional-nav{position:static!important}.social-post{scroll-margin-top:10px}
+  .social-post{scroll-margin-top:10px}
 }
 @media(prefers-reduced-motion:reduce){.social-shell *{scroll-behavior:auto!important}}
+
+.directory-tools, .directory-actions, .directory-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.directory-tools { justify-content: space-between; margin-bottom: 16px; }
+.directory-actions .text-button { padding: 6px 10px; }
+.directory-tabs { border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.directory-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 650;
+  font-size: .93rem;
+}
+.directory-tabs button:hover { color: var(--blue); }
+.directory-tabs button.active { color: var(--blue-deep); border-color: var(--blue); }
+#recommendations-view .directory-tabs .nav-count {
+  display: inline-block;
+  padding: 2px 6px;
+  background: var(--sky);
+  border-radius: 6px;
+  font-size: .78rem;
+}
+#hub-inbox, #offer-service { margin-top: 12px; }
+#recommendations-list .empty { grid-column: 1 / -1; }
+#recommendations-view .professional-card { overflow-wrap: anywhere; }
+#recommendations-view .sort-label select { max-width: 100%; }
+#recommendations-view .results-toolbar { align-items: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
+@media (max-width: 720px) {
+  .directory-tools { gap: 0; margin-bottom: 4px; }
+  #recommendations-view .results-toolbar { flex-direction: row; }
+  #recommendations-view .sort-label { margin-left: auto; }
+  #recommendations-view .sort-label span { display: none; }
+  .directory-actions { flex: 1 0 100%; justify-content: center; }
+  .directory-actions .button { flex: 1; }
+  .directory-tabs { flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+  .directory-tabs button { padding: 6px 3px; font-size: .82rem; gap: 4px; }
+  #recommendations-view .social-picker select { max-width: 100%; width: 0; }
+  .social-nav button[data-dest="professionals"] { flex-grow: 1.25; }
+}
+@media (max-width: 380px) {
+  #recommendations-view .card-identity { min-width: 120px; }
+  #recommendations-view .card-actions { width: 100%; justify-content: space-between; }
+  #recommendations-view .social-picker { align-items: stretch; flex-direction: column; }
+  #recommendations-view .social-picker select { width: 100%; flex: none; }
+}

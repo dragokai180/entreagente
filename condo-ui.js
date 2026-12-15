@@ -16,7 +16,7 @@ window.Condo = (() => {
   function sync(group) {
     const page = pages.get(screen);
     if (page?.global) group={id:'portaria'};
-    if (page && !page.global && account && !group) screen='home';
+    if (page && !page.global && account && !group) screen='hub';
     view.classList.toggle('hidden',!page || !account || !group);
     const key = page && account && group ? [sessionVersion,account.id,group.id,screen].join('/') : null;
     if ((active?.key || null)===key) return;

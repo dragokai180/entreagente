@@ -29,11 +29,13 @@ function updateSocialNavigation(group) {
     if (actor) void loadActivity();
   }
   if (!actor) return;
-  const select = $('#feed-switch');
   const html = joined().map(g => `<option value="${safe(g.id)}">${safe(g.name)}</option>`).join('') || '<option value="">Nenhuma comunidade</option>';
-  if (select.dataset.options !== html) { select.innerHTML = html; select.dataset.options = html; }
-  select.value = group?.id || ''; select.disabled = !group;
-  const dest = screen === 'hub' ? 'hub' : ['recommendations','catalog'].includes(screen) ? 'professionals' : screen === 'pool' ? 'agenda' : screen;
+  for (const select of [$('#feed-switch'), $('#directory-switch')]) {
+    if (select.dataset.options !== html) { select.innerHTML = html; select.dataset.options = html; }
+    select.value = group?.id || '';
+    select.disabled = !group;
+  }
+  const dest = ['recommendations','catalog','hub'].includes(screen) ? 'professionals' : screen === 'pool' ? 'agenda' : screen;
   for (const button of $('#social-nav').querySelectorAll('[data-dest]')) button.setAttribute('aria-current', button.dataset.dest === dest ? 'page' : 'false');
   const manager = !!group && (isCreator(group) || isModerator(group));
   for (const shortcut of document.querySelectorAll('[data-official]')) shortcut.hidden = !manager;
@@ -149,7 +151,7 @@ function chooseGroup(id) {
   data.selectedByUser[data.currentUserId] = id; saveLocal(); goSocial();
 }
 function membershipPrompt() {
-  modal('Participar de uma comunidade','<p>Aceite um convite para publicar no condomínio.</p><div class="social-dialog-actions"><button class="button primary" data-feed-inbox>Ver convites</button>'+
+  modal('Participar de uma comunidade','<p>Aceite um convite para acessar os recursos do condomínio.</p><div class="social-dialog-actions"><button class="button primary" data-feed-inbox>Ver convites</button>'+
     (account?.role==='moderator'?'<button class="button secondary" data-feed-create>Criar comunidade</button>':'')+'</div>');
 }
 async function toggleParticipation(button, post, action) {
@@ -194,7 +196,7 @@ $('#social-nav').addEventListener('click',e=>{
   const dest=e.target.closest('[data-dest]')?.dataset.dest;
   if (dest==='home') goSocial();
   if (dest==='hub') { screen='hub'; refresh(); window.scrollTo(0,0); }
-  if (dest==='professionals') { if (!selected()) membershipPrompt(); else { $('#search-button').click(); window.scrollTo(0,0); } }
+  if (dest==='professionals') openDirectory();
   if (dest==='publish') { if (!selected()) membershipPrompt(); else { goSocial(); showComposer(); } }
   if (dest==='activity') void showActivity();
 });
