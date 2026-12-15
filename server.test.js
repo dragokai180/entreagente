@@ -755,6 +755,11 @@ test('demonstração e cadastro normal têm sessões, conteúdo e dados independ
   const demo=await (await json('/demo/api/state','GET',undefined,both)).json();
   assert.equal(demo.communities[0].name,'Residencial Ipê Amarelo');
   const gid=demo.communities[0].id;
+  assert.equal(demo.recommendations.length,7);
+  assert.equal(new Set(demo.recommendations.map(r=>r.professionalId || r.localProfessionalId)).size,6);
+  assert.deepEqual(new Set(demo.recommendations.map(r=>r.category)),
+    new Set(['Elétrica','Hidráulica','Limpeza','Pintura','Reparos','Climatização']));
+  assert.ok(demo.recommendations.every(r=>r.communityId===gid && !r.imageId));
   const agenda=await (await json('/demo/api/condominiums/'+gid+'/agenda','GET',undefined,both)).json();
   assert.equal(agenda.bookings.length,3);assert.equal(agenda.meetings.length,2);
   const clean=await (await json('/api/state','GET',undefined,both)).json();assert.equal(clean.communities.length,0);

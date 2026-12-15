@@ -5,6 +5,28 @@ const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, 'entreagente_mockup.html'), 'utf8');
 
+test('inicialização do Android preserva buffers normais e trata o índice omitido no emulador', () => {
+  const entry = fs.readFileSync(path.join(__dirname, 'android/runtime/bootstrap.js'), 'utf8');
+  const launch = new Function('Buffer','process','require',entry);
+  for (const broken of [false,true]) {
+    class TestBuffer {
+      static from(value) { return new TestBuffer(value); }
+      constructor(value) { this.value=Buffer.from(value); }
+      toString(encoding,start,end) {
+        if (broken && start===undefined) throw new RangeError('Index out of range');
+        return this.value.toString(encoding,start,end);
+      }
+    }
+    const original=TestBuffer.prototype.toString;
+    const loaded=[];
+    launch(TestBuffer,{argv:['node','start.js']},file=>loaded.push(file));
+    assert.deepEqual(loaded,['start.js']);
+    assert.equal(TestBuffer.prototype.toString===original,!broken);
+    assert.equal(TestBuffer.from('elétrica').toString('utf8'),'elétrica');
+    assert.equal(TestBuffer.from('abc').toString('hex',1,2),'62');
+  }
+});
+
 test('sincronização mantém a sessão local sem alterar a versão recebida', () => {
   const start = html.indexOf('function applyShared(remote){');
   const end = html.indexOf('function endSession()', start);
@@ -76,6 +98,28 @@ test('botão Indicar abre o formulário e a lista reúne cadastrados e indicaç�
   assert.doesNotMatch(elements['#catalog-list'].innerHTML, /Empresa de outro condomínio/);
   assert.equal(groups.length, 2);
   assert.equal(groups.find(g => g.localProfessionalId === 'local-1').rows.length, 2);
+});
+
+test('diretório mostra o prestador do condomínio antes da primeira avaliação e mantém uma única ficha depois dela', () => {
+  const source = html.slice(html.indexOf('function groups(communityId)'), html.indexOf('function groupById('));
+  const directory = new Function('data', 'id', source + 'return groups(id);');
+  const data = {
+    communities: [{id:'jardins', members:['rui']}, {id:'praia', members:['bia']}],
+    professionals: [
+      {id:'ficha-rui', ownerId:'rui', name:'Rui', category:'Reparos', about:'Montagem de armários'},
+      {id:'ficha-bia', ownerId:'bia', name:'Bia', category:'Pintura'}
+    ],
+    recommendations:[]
+  };
+  const [profile] = directory(data, 'jardins');
+  assert.equal(profile.professionalId, 'ficha-rui');
+  assert.deepEqual(profile.rows, []);
+  data.recommendations.push({id:'r1', communityId:'jardins', professionalId:'ficha-rui', rating:5});
+  const reviewed = directory(data, 'jardins');
+  assert.equal(reviewed.length, 1);
+  assert.equal(reviewed[0].id, profile.id);
+  assert.equal(reviewed[0].rows[0].rating, 5);
+  assert.deepEqual(directory(data, 'praia').map(row => row.id), ['ficha-bia']);
 });
 
 test('formulário envia a indicação e só abre a ficha após a confirmação do servidor', async () => {

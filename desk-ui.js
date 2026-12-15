@@ -10,7 +10,7 @@
       const {communities}=await socialRequest('/api/portaria');
       if(seq!==latest || account?.id!==who)return;
       entry.classList.toggle('hidden',!communities.length);
-      if(screen==='desk'&&!communities.length){Condo.close();goSocial();}
+      if(screen==='desk'&&!communities.length){Condo.close();openDirectory();}
     }catch{if(seq===latest)entry.classList.add('hidden');}
   };
   entry.onclick=()=>Condo.openPage('desk');

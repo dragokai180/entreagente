@@ -32,7 +32,14 @@ final class NodeRuntime {
                 }
                 File data = new File(context.getFilesDir(),"condominios");
                 if (!data.isDirectory() && !data.mkdirs()) throw new IOException("Pasta de dados indisponível.");
-                int code=start(new String[]{"node",new File(app,"start.js").getAbsolutePath(),data.getAbsolutePath(),ready.getAbsolutePath(),secret});
+                String entry = new File(app,"start.js").getAbsolutePath();
+                String[] args = {"node",entry,data.getAbsolutePath(),ready.getAbsolutePath(),secret};
+                if ("x86_64".equals(System.getProperty("os.arch"))) {
+                    // Carregar o teste de compatibilidade antes que o Node tente ler o start.js.
+                    String bootstrap = new String(Files.readAllBytes(new File(app,"bootstrap.js").toPath()),"UTF-8");
+                    args = new String[]{"node","-e",bootstrap,entry,data.getAbsolutePath(),ready.getAbsolutePath(),secret};
+                }
+                int code=start(args);
                 File reason=new File(ready.getAbsolutePath()+".error");
                 if(reason.isFile())Log.e("EntreAgente",new String(Files.readAllBytes(reason.toPath()),"UTF-8"));
                 failed="O serviço local foi encerrado ("+code+").";

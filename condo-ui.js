@@ -16,11 +16,11 @@ window.Condo = (() => {
   function sync(group) {
     const page = pages.get(screen);
     if (page?.global) group={id:'portaria'};
-    if (page && !page.global && account && !group) screen='home';
+    if (page && !page.global && account && !group) screen='hub';
     view.classList.toggle('hidden',!page || !account || !group);
     const key = page && account && group ? [sessionVersion,account.id,group.id,screen].join('/') : null;
     if ((active?.key || null)===key) return;
-    close(); active=null; content.replaceChildren();
+    close(); active=null; content.textContent='';
     if (!key) return;
     const picker=$('#condo-switch'); picker.closest('.social-picker').classList.toggle('hidden',!!page.global); picker.innerHTML=options(joined().map(g=>[g.id,g.name])); picker.value=group.id;
     const c={key,gid:group.id,actor:account.id,page,sub:'',filter:'',data:null,signature:null,version:0,
@@ -41,7 +41,7 @@ window.Condo = (() => {
     } catch(error) {
       if (!c.current() || seq!==c.version) return;
       if (error.status===403 || error.status===404) {
-        close(); c.data=null; c.signature=null; content.replaceChildren();
+        close(); c.data=null; c.signature=null; content.textContent='';
         if(c.sub){c.open('');return;}
       }
       if (!c.data) content.textContent=error.message; else if(force) toast(error.message);

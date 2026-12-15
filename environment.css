@@ -6,3 +6,16 @@
 .demo-roles button{padding:12px;text-align:left;border:1px solid #c8d4e9;border-radius:10px;background:#f4f7ff;color:#172e60}
 .demo-roles button:hover{border-color:#214bb0}.demo-roles span,.demo-roles strong{display:block}.demo-roles span{font-size:.85rem;margin-top:4px}#demo-error{color:#93313e}
 #environment-bar [hidden]{display:none}
+@media (max-width:540px){
+  .demo-mode #environment-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px;text-align:center;padding:2px 12px}
+  .demo-mode #environment-bar button{font:inherit;min-height:44px}
+}
+/* Em WebViews antigos, o espaçamento flexível não separa os botões. */
+@supports not (inset:0){
+  .directory-actions .button + .button,.top-actions>*+*,#category-buttons>*+*{margin-left:6px}
+  .social-picker label{margin-right:8px}
+  .social-heading h1{margin-bottom:8px}
+  .directory-tabs .nav-count{margin-left:4px}
+  .topbar .brand{margin-bottom:6px}
+  .topbar .brand-icon{margin-right:7px}
+}

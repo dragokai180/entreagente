@@ -31,11 +31,26 @@ function sharedExamples(state,group,pack,demo) {
   ];
   const reviews=[
     {id:key('avaliacao'),professionalId:profile.id,name:profile.name,category:'Elétrica',service:'Troca de luminárias',description:'O Rui chegou no horário e deixou tudo organizado.',author:p.moradora.name,authorId:p.moradora.id},
+    {id:key('tomadas'),professionalId:profile.id,name:profile.name,category:'Elétrica',service:'Revisão de tomadas',description:'Ele passou o orçamento antes da visita e explicou a troca das peças.',author:p.vizinho.name,authorId:p.vizinho.id,rating:4},
     {id:key('indicacao'),professionalId:null,localProfessionalId:'local-'+key('externa'),name:exampleName('Oficina das Torneiras'),category:'Hidráulica',service:'Reparo de vazamento',description:'A equipe resolveu o vazamento da pia na primeira visita.',author:p.vizinho.name,authorId:p.vizinho.id}
-  ].map(r=>({...r,communityId:gid,rating:5,recommend:true,indication:true,imageId:null}));
+  ];
+  for (const [category, name, service, description, author, rating] of [
+    ['Limpeza','Clara Martins','Limpeza após reforma','Tirou o pó dos armários e entregou a cozinha pronta para usar.',p.moradora,5],
+    ['Pintura','Carlos Moura','Pintura de apartamento','Protegeu os móveis e terminou a sala no prazo combinado.',p.sindica,4],
+    ['Reparos','Oficina do Bairro','Montagem de estante','Ajustaram a estante ao nicho da sala e recolheram as embalagens.',p.vizinho,5],
+    ['Climatização','Brisa Climatização','Limpeza de ar-condicionado','A equipe revisou o dreno e resolveu o gotejamento na varanda.',p.sindica,5]
+  ]) {
+    reviews.push({
+      id:key('avaliacao-'+category), professionalId:null, localProfessionalId:'local-'+key('ficha-'+category),
+      name:exampleName(name), category, service, description, author:author.name, authorId:author.id, rating
+    });
+  }
+  const recommendations = reviews.map(row => ({
+    ...row, communityId:gid, rating:row.rating || 5, recommend:true, indication:true, imageId:null
+  }));
   const ids=people.filter(person=>person.id!==p.portaria.id).map(person=>person.id);
   return {users:add(state.users,people.map(v=>({...v,name:exampleName(v.name)}))),professionals:add(state.professionals,[profile]),posts:add(state.posts,posts),
-    recommendations:add(state.recommendations,reviews),communities:state.communities.map(c=>c.id===gid?{...c,members:[...new Set([...c.members,...ids])]}:c)};
+    recommendations:add(state.recommendations,recommendations),communities:state.communities.map(c=>c.id===gid?{...c,members:[...new Set([...c.members,...ids])]}:c)};
 }
 function sqliteExamples(db,pack,presenter,demo) {
   const {gid,key,hour,people:p}=pack;

@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "EntreAgente · Meu condomínio",
+  "name": "EntreAgente · Prestadores de serviços",
   "short_name": "EntreAgente",
   "lang": "pt-BR",
-  "description": "Rede de vizinhos, atividades e gestão do condomínio.",
+  "description": "Encontre e indique prestadores de serviços do seu condomínio.",
   "start_url": "/ambientes",
   "scope": "/",
   "display": "standalone",
